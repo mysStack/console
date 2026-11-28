@@ -380,7 +380,11 @@ const Deployment = () => {
             name: editYamlConfig.editResource?.name,
           }),
         },
-        { onError: () => notify.error(t('WORKLOAD_SETTINGS_SAVE_FAILED')) },
+        {
+          onError: () => {
+            notify.error(t('WORKLOAD_SETTINGS_SAVE_FAILED'));
+          },
+        },
       );
     } catch (error) {
       notify.error(t('WORKLOAD_SETTINGS_SAVE_FAILED'));
