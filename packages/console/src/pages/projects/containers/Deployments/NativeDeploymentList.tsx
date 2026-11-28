@@ -33,7 +33,7 @@ import { workloadStore } from '@ks-console/shared';
 import WorkloadStatus from '../../../../components/WorkloadStatus';
 import WorkloadBanner from '../../../clusters/components/WorkloadBanner';
 import WorkLoadAvatar from '../../../clusters/components/workloadAvatar';
-import { getNativeDeploymentPaths } from './nativeDeploymentModel';
+import { getNativeDeploymentPaths, parseScopedDeploymentYaml } from './nativeDeploymentModel';
 
 // types
 import { FormattedWorkload } from '@ks-console/shared';
@@ -127,9 +127,6 @@ const Deployment = () => {
         readOnly: false,
         editResource: null,
       });
-    },
-    onError: () => {
-      notify.error(t('WORKLOAD_SETTINGS_SAVE_FAILED'));
     },
   });
 
@@ -371,14 +368,20 @@ const Deployment = () => {
   // handle update yaml event
   const handleUpdateYaml = (value: string) => {
     try {
-      mutateUpdateYamlOpt({
-        params: {
-          cluster,
-          name: editYamlConfig.editResource?.name,
-          namespace: editYamlConfig.editResource?.namespace,
+      mutateUpdateYamlOpt(
+        {
+          params: {
+            cluster,
+            name: editYamlConfig.editResource?.name,
+            namespace: editYamlConfig.editResource?.namespace,
+          },
+          data: parseScopedDeploymentYaml(value, {
+            namespace,
+            name: editYamlConfig.editResource?.name,
+          }),
         },
-        data: yaml.loadStrict(value),
-      });
+        { onError: () => notify.error(t('WORKLOAD_SETTINGS_SAVE_FAILED')) },
+      );
     } catch (error) {
       notify.error(t('WORKLOAD_SETTINGS_SAVE_FAILED'));
     }

@@ -1,3 +1,4 @@
+import jsYaml from 'js-yaml';
 interface Scope {
   workspace?: string;
   cluster?: string;
@@ -22,4 +23,24 @@ export function matchesDeploymentScope(detail: any, scope: Scope): boolean {
       detail?.namespace === scope.namespace &&
       detail?.name === scope.name,
   );
+}
+
+export function parseScopedDeploymentYaml(
+  value: string,
+  scope: Pick<Scope, 'namespace' | 'name'>,
+): Record<string, any> {
+  const data = jsYaml.load(value) as any;
+  if (
+    !scope.namespace ||
+    !scope.name ||
+    !data ||
+    typeof data !== 'object' ||
+    Array.isArray(data) ||
+    data.kind !== 'Deployment' ||
+    data.metadata?.namespace !== scope.namespace ||
+    data.metadata?.name !== scope.name
+  ) {
+    throw new Error('Deployment YAML does not match selected resource');
+  }
+  return data;
 }

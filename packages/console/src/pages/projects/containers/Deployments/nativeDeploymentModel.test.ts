@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { getNativeDeploymentPaths, matchesDeploymentScope } from './nativeDeploymentModel';
+import {
+  getNativeDeploymentPaths,
+  matchesDeploymentScope,
+  parseScopedDeploymentYaml,
+} from './nativeDeploymentModel';
 const scope = {
   workspace: 'dev-workspace',
   cluster: 'host',
@@ -46,4 +50,28 @@ test('opt-in wrappers retain legacy list/detail rendering', () => {
     assert.match(source, /getNativeDeploymentMode/);
     assert.match(source, /ConsoleV3(?:ResourceList|AliveEmbed)/);
   }
+});
+
+test('YAML updates require a valid Deployment object for the current namespace and name', () => {
+  const scope = { namespace: 'dev-wms', name: 'wms-scheduling-server' };
+  assert.equal(
+    parseScopedDeploymentYaml(
+      'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: wms-scheduling-server\n  namespace: dev-wms\nspec: {}',
+      scope,
+    ).kind,
+    'Deployment',
+  );
+  assert.throws(() => parseScopedDeploymentYaml('invalid: [', scope));
+  assert.throws(() =>
+    parseScopedDeploymentYaml(
+      'kind: Deployment\nmetadata:\n  name: other\n  namespace: dev-wms',
+      scope,
+    ),
+  );
+  assert.throws(() =>
+    parseScopedDeploymentYaml(
+      'kind: Deployment\nmetadata:\n  name: wms-scheduling-server\n  namespace: other',
+      scope,
+    ),
+  );
 });
