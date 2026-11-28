@@ -16,7 +16,10 @@ export function isConsoleV3ProjectListPath(pathname: string): boolean {
   return V3_PROJECT_LIST_PATH.test(path);
 }
 
-export function shouldPreloadConsoleV3(pathname: string): boolean {
+export function shouldPreloadConsoleV3(pathname: string, nativeDeployment = false): boolean {
+  const path = (pathname || '/').split(/[?#]/)[0];
+  if (nativeDeployment && /^\/[^/]+\/clusters\/[^/]+\/projects\/[^/]+\/deployments\/?$/.test(path))
+    return false;
   return isConsoleV3ProjectListPath(pathname);
 }
 

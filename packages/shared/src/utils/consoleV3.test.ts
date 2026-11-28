@@ -1,7 +1,11 @@
 import assert from 'node:assert';
 import test from 'node:test';
 
-import { assignConsoleV3UrlPrefixIfChanged, getConsoleV3UrlPrefix } from './consoleV3';
+import {
+  assignConsoleV3UrlPrefixIfChanged,
+  getConsoleV3UrlPrefix,
+  getNativeDeploymentMode,
+} from './consoleV3';
 
 test('builds the absolute Wujie prefix consumed by V3 resource embeds', () => {
   assert.equal(
@@ -31,4 +35,21 @@ test('skips identical Wujie prefix writes so list hosts are not remounted', () =
     true,
   );
   assert.deepEqual(writes, [next]);
+});
+test('native Deployment experiment is explicit and storage failures preserve old routing', () => {
+  assert.equal(getNativeDeploymentMode({ getItem: () => null }), false);
+  assert.equal(
+    getNativeDeploymentMode({
+      getItem: key => (key === 'ks-console-native-deployment-test' ? '1' : null),
+    }),
+    true,
+  );
+  assert.equal(
+    getNativeDeploymentMode({
+      getItem: () => {
+        throw Error('storage disabled');
+      },
+    }),
+    false,
+  );
 });

@@ -33,3 +33,12 @@ export function assignConsoleV3UrlPrefixIfChanged(
   setPrefix(next);
   return true;
 }
+/** The test session selects the native renderer; ordinary sessions retain the V3 route. */
+export function getNativeDeploymentMode(storage?: Pick<Storage, 'getItem'>): boolean {
+  try {
+    const store = storage || (typeof window !== 'undefined' ? window.sessionStorage : undefined);
+    return store?.getItem('ks-console-native-deployment-test') === '1';
+  } catch {
+    return false;
+  }
+}

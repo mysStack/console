@@ -26,6 +26,10 @@ import { useRollbackModal, useAutoScalingModal } from '../../../../../../cluster
 import type { FormattedWorkload } from '@ks-console/shared';
 import { useConfigReferenceBridge } from '../../../../../components/ConfigReference/entry';
 import { openNativeEditSettings } from '../../openNativeEditSettings';
+import {
+  getNativeDeploymentPaths,
+  matchesDeploymentScope,
+} from '../../../../Deployments/nativeDeploymentModel';
 
 const module = 'deployments';
 const WORKLOAD_TYPE = 'DEPLOYMENT';
@@ -35,7 +39,8 @@ const { usePatchHpaMutation } = hpaStore;
 const DeploymentDetail = () => {
   const authKey = module;
   const params = useParams();
-  const { cluster, namespace, name } = params;
+  const { workspace, cluster, namespace, name } = params;
+  const projectPaths = getNativeDeploymentPaths({ workspace, cluster, namespace, name });
   const navigate = useNavigate();
   const {
     useGetDetail,
@@ -64,12 +69,11 @@ const DeploymentDetail = () => {
     isError: false,
   });
 
-  const listUrl = useMemo(() => {
-    return `/clusters/${cluster}/deployments`;
-  }, []);
+  const listUrl = projectPaths?.list || `/clusters/${cluster}/deployments`;
 
   const tabs = useMemo(() => {
-    const path = `/clusters/${cluster}/projects/${namespace}/deployments/${name}`;
+    const path =
+      projectPaths?.detail || `/clusters/${cluster}/projects/${namespace}/deployments/${name}`;
 
     return cluster && hasClusterModule(cluster, 'whizard-monitoring')
       ? [
@@ -89,7 +93,7 @@ const DeploymentDetail = () => {
           { title: t('CONFIG_REFERENCE'), path: `${path}/config-reference` },
           { title: t('EVENT_PL'), path: `${path}/events` },
         ];
-  }, []);
+  }, [workspace, cluster, namespace, name]);
 
   const isCustomScaling = useMemo(() => {
     const labels = get(detail, 'labels', {});
@@ -141,7 +145,7 @@ const DeploymentDetail = () => {
     callback: (type: string) => {
       switch (type) {
         case 'delete':
-          navigate('/clusters/host/deployments');
+          navigate(listUrl);
           break;
         default:
           refetch();
@@ -237,8 +241,9 @@ const DeploymentDetail = () => {
 
   useEffect(() => {
     if (!detail) return;
+    if (projectPaths && !matchesDeploymentScope(detail, params)) return;
     setDetailProps({ module, detail, isLoading, isError });
-  }, [detail]);
+  }, [detail, isLoading, isError, workspace, cluster, namespace, name]);
 
   const { inline, summary, openEditor } = useConfigReferenceBridge('deployments');
   const isExtensionEnabledInCluster = hasClusterModule(cluster!, 'metrics-server');
@@ -334,7 +339,10 @@ const DeploymentDetail = () => {
 
   return (
     <>
-      {isLoading || isError ? (
+      {isLoading ||
+      isError ||
+      !detail ||
+      (projectPaths && !matchesDeploymentScope(sharedDetail?.detail, params)) ? (
         <Loading className="page-loading" />
       ) : (
         <DetailPagee
@@ -342,7 +350,7 @@ const DeploymentDetail = () => {
           cardProps={{
             name: getDisplayName(detail),
             authKey,
-            params: { cluster, namespace, name },
+            params: { workspace, cluster, namespace, name },
             desc: get(detail, 'description', ''),
             actions: actions(),
             attrs,

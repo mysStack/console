@@ -56,3 +56,11 @@ test('builds an absolute wujie preload URL for the current host', () => {
     '//192.168.2.131:30886/consolev3/dev-workspace/clusters/host/projects/dev-wes/deployments',
   );
 });
+test('native Deployment opt-in suppresses direct list asset preload but not other legacy lists', () => {
+  assert.equal(shouldPreloadConsoleV3(listPath, true), false);
+  assert.equal(shouldPreloadConsoleV3(listPath, false), true);
+  assert.equal(
+    shouldPreloadConsoleV3('/dev-workspace/clusters/host/projects/dev-wes/pods', true),
+    true,
+  );
+});

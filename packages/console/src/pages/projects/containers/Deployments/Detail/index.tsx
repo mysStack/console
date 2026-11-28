@@ -3,14 +3,17 @@
  * https://github.com/kubesphere/console/blob/master/LICENSE
  */
 
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef } from 'react';
+import { Loading } from '@kubed/components';
+import { getNativeDeploymentMode } from '@ks-console/shared';
+import { getNativeDeploymentPaths } from '../nativeDeploymentModel';
 import ConsoleV3AliveEmbed from '../../../../../components/ConsoleV3AliveEmbed';
 import { useLocation, useParams } from 'react-router-dom';
 import { useConfigReferenceBridge } from '../../../components/ConfigReference/entry';
 import { useV3ContainerLogBridge } from '../../../components/ContainerLogBridge/useV3ContainerLogBridge';
 import { bindConsoleV3DetailHistory, getConsoleV3DetailUrl } from '../../Base/BaseLayout/route';
 
-function DeploymentDetail(): JSX.Element {
+function LegacyDeploymentDetail(): JSX.Element {
   const { workspace, cluster, namespace, name } = useParams<
     'workspace' | 'cluster' | 'namespace' | 'name'
   >();
@@ -68,6 +71,23 @@ function DeploymentDetail(): JSX.Element {
       {containerLogModal}
     </>
   );
+}
+
+const NativeDeploymentDetail = React.lazy(
+  () => import('../../ApplicationWorkloads/Workloads/Deployments/Detail'),
+);
+
+function DeploymentDetail(): JSX.Element {
+  const scope = useParams<'workspace' | 'cluster' | 'namespace' | 'name'>();
+  const paths = getNativeDeploymentPaths(scope);
+  if (getNativeDeploymentMode() && paths && scope.name) {
+    return (
+      <Suspense fallback={<Loading className="page-loading" />}>
+        <NativeDeploymentDetail key={paths.detail} />
+      </Suspense>
+    );
+  }
+  return <LegacyDeploymentDetail />;
 }
 
 export default DeploymentDetail;

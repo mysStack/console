@@ -5,7 +5,7 @@
 
 import WujieReact from 'wujie-react';
 
-import { useEventEmitter } from '@ks-console/shared';
+import { getNativeDeploymentMode, useEventEmitter } from '@ks-console/shared';
 import { setGlobalConsoleV3LoadCompleted } from '../utils/globals.consoleV3LoadCompleted';
 import { preloadConsoleV3MainAssetsForRoute } from './consoleV3AssetPreload';
 import { shouldPreloadConsoleV3 } from './consoleV3PreloadUrl';
@@ -14,7 +14,7 @@ const { setupApp, preloadApp, bus } = WujieReact;
 
 export function initWujie() {
   const pathname = window.location.pathname;
-  const deferActionsUntilListReady = shouldPreloadConsoleV3(pathname);
+  const deferActionsUntilListReady = shouldPreloadConsoleV3(pathname, getNativeDeploymentMode());
 
   let actionsPreloaded = false;
   const preloadActionsOnce = () => {
