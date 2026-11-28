@@ -14,12 +14,13 @@
     "locales"
   ],
   "scripts": {
-    "build": "yarn build:dll && yarn build:locales && yarn build:prod && yarn build:entries && yarn build:server",
+    "build": "yarn build:dll && yarn build:locales && yarn build:prod && yarn build:entries && yarn build:server && yarn build:precompressed",
     "build:dll": "ksc build:dll -s true",
     "build:entries": "node scripts/build-console-entries.js",
     "build:ext": "ksc build:ext",
     "build:locales": "esno scripts/build-locales.js",
     "build:packages": "esno scripts/build-packages.js",
+    "build:precompressed": "node scripts/precompress-console-assets.js",
     "build:prod": "cross-env dll=true ksc build:prod -s true",
     "build:server": "NODE_ENV=production webpack --config scripts/webpack.server.js --stats errors-only",
     "changeset:add": "changeset add",
