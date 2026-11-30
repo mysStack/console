@@ -199,6 +199,8 @@ function ContainerItem({
       {!onOpenLog && (
         <FullScreenModal
           zIndex={10000}
+          transitionName=""
+          maskTransitionName=""
           width="calc(100vw - 40px)"
           title={t('CONTAINER_LOGS')}
           visible={containerLogVisible}

@@ -19,6 +19,8 @@ export function NativeContainerLogModal({
   return (
     <FullScreenModal
       zIndex={10000}
+      transitionName=""
+      maskTransitionName=""
       visible
       title={t('CONTAINER_LOGS')}
       footer={null}
