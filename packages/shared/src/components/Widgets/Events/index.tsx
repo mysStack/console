@@ -12,6 +12,7 @@ import { MODULE_KIND_MAP } from '../../../constants/common';
 import { eventStore } from '../../../stores';
 
 import EventsCard from '../../Base/Card/Events';
+import { getEventQueryKey } from './queryKey';
 
 const { fetchList } = eventStore;
 
@@ -28,7 +29,14 @@ function Events<T extends Record<string, any>>({ detail, module }: { detail?: T;
   };
 
   const { data, isLoading } = useQuery(
-    [module, 'event'],
+    getEventQueryKey({
+      module,
+      cluster,
+      namespace,
+      name,
+      uid,
+      kind: fields['involvedObject.kind'],
+    }),
     async () => {
       if (module === 'nodes') {
         fields['involvedObject.uid'] = name;
