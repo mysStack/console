@@ -4,7 +4,7 @@
  */
 
 const fs = require('fs-extra');
-const { config, systemImports, KUBESPHERE_EDITION } = require('./config');
+const { config, systemImports, KUBESPHERE_EDITION, lazyIconsRule } = require('./config');
 const webpack = require('webpack');
 const WebpackBar = require('webpackbar');
 const { merge } = require('webpack-merge');
@@ -45,6 +45,7 @@ const webpackBaseConfig = merge(configs, {
   },
   module: {
     rules: [
+      lazyIconsRule,
       {
         resource: config.webIndex,
         use: [

@@ -10,7 +10,7 @@ const { CleanWebpackPlugin } = require('clean-webpack-plugin');
 const FriendlyErrorsWebpackPlugin = require('friendly-errors-webpack-plugin');
 const WebpackBar = require('webpackbar');
 const { BundleAnalyzerPlugin } = require('webpack-bundle-analyzer');
-const { config: configShared, KUBESPHERE_EDITION } = require('./config');
+const { config: configShared, KUBESPHERE_EDITION, lazyIconsRule } = require('./config');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const resolveShared = configShared.resolve;
 const absResolve = configShared.absResolve;
@@ -56,6 +56,7 @@ const config = {
   },
   module: {
     rules: [
+      lazyIconsRule,
       {
         test: /\.jsx?$/,
         loader: 'babel-loader',

@@ -48,4 +48,9 @@ const systemImports = {
 
 const locales = ['ar', 'en', 'es', 'fr', 'hi', 'ko', 'lt', 'pl', 'tc', 'tr', 'zh'];
 
-module.exports = { config, systemImports, locales, KUBESPHERE_EDITION };
+const lazyIconsRule = {
+  test: /[\\/]@kubed[\\/]icons[\\/]dist[\\/]index\.js$/,
+  loader: path.join(__dirname, 'lazy-icons-loader.js'),
+};
+
+module.exports = { config, systemImports, locales, KUBESPHERE_EDITION, lazyIconsRule };

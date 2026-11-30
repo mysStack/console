@@ -23,6 +23,22 @@ module.exports = function (source) {
     if (key === 'react') {
       return `System.set("${value}", { default: require("${key}"), ...require("${key}"), })`;
     }
+    if (key === '@kubed/icons') {
+      // System.set normally copies export values eagerly. Pass a module
+      // namespace with the original getters so plugins only load icons they use.
+      return `System.set("${value}", (() => {
+        const icons = require("${key}");
+        const namespace = Object.create(null);
+        for (const name of Object.keys(icons)) {
+          Object.defineProperty(namespace, name, {
+            enumerable: true,
+            get: () => icons[name],
+          });
+        }
+        Object.defineProperty(namespace, Symbol.toStringTag, { value: "Module" });
+        return namespace;
+      })())`;
+    }
     return `System.set("${value}", require("${key}"))`;
   });
 
