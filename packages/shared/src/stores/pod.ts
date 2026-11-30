@@ -102,7 +102,7 @@ export function usePodsQuery({ namespace, params, enabled = true }: UsePodsQuery
   return { ...result, originalPods, formattedPods };
 }
 
-export async function fetchDetail({ cluster, namespace, name }: PathParams) {
+export async function fetchPodResourceDetail({ cluster, namespace, name }: PathParams) {
   const url = getDetailUrl({
     apiVersion,
     cluster,
@@ -112,9 +112,16 @@ export async function fetchDetail({ cluster, namespace, name }: PathParams) {
   });
   const result = await request.get<never, OriginalPod>(url);
   const formattedPod = formatPod(result);
-  const detail: FormattedPodDetail = { ...formattedPod, cluster };
+  return { ...formattedPod, cluster } as FormattedPodDetail;
+}
 
-  detail.volumes = await getWorkloadVolumes(detail);
+export function fetchPodVolumeDetails(detail: FormattedPodDetail) {
+  return getWorkloadVolumes(detail);
+}
+
+export async function fetchDetail(params: PathParams) {
+  const detail = await fetchPodResourceDetail(params);
+  detail.volumes = await fetchPodVolumeDetails(detail);
 
   if (!isEmpty(detail.volumes)) {
     detail.containers.forEach((container: Container) => {

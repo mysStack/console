@@ -32,6 +32,8 @@ interface Props {
   isInit?: boolean;
   isCreating?: boolean;
   hideTerminal?: boolean;
+  hideLog?: boolean;
+  onOpenLog?: (containerName: string) => void;
   onContainerClick?: () => void;
 }
 
@@ -43,6 +45,8 @@ function ContainerItem({
   isInit,
   isCreating,
   hideTerminal,
+  hideLog,
+  onOpenLog,
   onContainerClick,
 }: Props) {
   const [containerLogVisible, setContainerLogVisible] = useState<boolean>(false);
@@ -59,7 +63,7 @@ function ContainerItem({
         cluster,
       })
     );
-  }, [detail, cluster]);
+  }, [detail, cluster, hideTerminal]);
   const link = useMemo(() => `${prefix}/containers/${detail.name}`, [detail, prefix]);
   const handleOpenTerminal = () => {
     const { namespace, name } = detail;
@@ -123,16 +127,19 @@ function ContainerItem({
           ) : (
             <NoLink>{detail.name}</NoLink>
           )}
-          {prefix && !isCreating && (
+          {prefix && !isCreating && !hideLog && (
             <Tooltip
               maxWidth={300}
               content={<TooltipWrapper>{t('CONTAINER_LOGS')}</TooltipWrapper>}
             >
               <Log
                 size={16}
+                data-test="container-log-action"
+                aria-label={t('CONTAINER_LOGS')}
                 onClick={e => {
                   e.stopPropagation();
-                  setContainerLogVisible(true);
+                  if (onOpenLog) onOpenLog(detail.name);
+                  else setContainerLogVisible(true);
                 }}
               />
             </Tooltip>
@@ -141,6 +148,8 @@ function ContainerItem({
             <Tooltip maxWidth={300} content={<TooltipWrapper>{t('TERMINAL')}</TooltipWrapper>}>
               <Terminal
                 size={16}
+                data-test="container-terminal-action"
+                aria-label={t('TERMINAL')}
                 onClick={e => {
                   e.stopPropagation();
                   handleOpenTerminal();
@@ -187,22 +196,24 @@ function ContainerItem({
         </div>
         <p>{!isEmpty(detail.ports) && detail.ports.length === 1 ? t('PORT') : t('PORT_PL')}</p>
       </Text>
-      <FullScreenModal
-        zIndex={10000}
-        width="calc(100vw - 40px)"
-        title={t('CONTAINER_LOGS')}
-        visible={containerLogVisible}
-        onCancel={() => setContainerLogVisible(false)}
-      >
-        <ContainerLog
-          namespace={detail.namespace}
-          podName={podName}
-          cluster={cluster}
-          containerName={detail.name}
-          gatewayName={gatewayDetail?.[0]?.detail?.name}
-          gatewayNamespace={params.namespace}
-        />
-      </FullScreenModal>
+      {!onOpenLog && (
+        <FullScreenModal
+          zIndex={10000}
+          width="calc(100vw - 40px)"
+          title={t('CONTAINER_LOGS')}
+          visible={containerLogVisible}
+          onCancel={() => setContainerLogVisible(false)}
+        >
+          <ContainerLog
+            namespace={detail.namespace}
+            podName={podName}
+            cluster={cluster}
+            containerName={detail.name}
+            gatewayName={gatewayDetail?.[0]?.detail?.name}
+            gatewayNamespace={params.namespace}
+          />
+        </FullScreenModal>
+      )}
     </ItemWrapper>
   );
 }

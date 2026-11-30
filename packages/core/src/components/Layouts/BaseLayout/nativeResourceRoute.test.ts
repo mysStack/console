@@ -69,3 +69,16 @@ test('only replaces an existing temporary detail entry', () => {
   assert.equal(shouldReplaceNativeResourceRoute(temporary, native), true);
   assert.equal(shouldReplaceNativeResourceRoute(native, native), true);
 });
+
+test('normalizes Pod and container resource status routes without changing explicit tabs', () => {
+  const pod = '/dev-workspace/clusters/host/projects/dev-wms/pods/example';
+  const container = pod + '/containers/app';
+  for (const detail of [pod, container]) {
+    assert.equal(
+      normalizeNativeResourceDetailPath(detail + '?x=1#probe'),
+      detail + '/resource-status?x=1#probe',
+    );
+    assert.equal(shouldReplaceNativeResourceRoute(detail, detail + '/resource-status'), true);
+    assert.equal(normalizeNativeResourceDetailPath(detail + '/monitors'), detail + '/monitors');
+  }
+});

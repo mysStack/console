@@ -3,8 +3,13 @@
  * https://github.com/kubesphere/console/blob/master/LICENSE
  */
 
-import React from 'react';
+import React, { Suspense } from 'react';
+import { Loading } from '@kubed/components';
 import { Navigate } from 'react-router-dom';
+
+const NativePodResourceStatus = React.lazy(() =>
+  import('./NativePodDetail').then(module => ({ default: module.NativePodResourceStatus })),
+);
 
 export default [
   {
@@ -13,7 +18,11 @@ export default [
   },
   {
     path: 'resource-status',
-    element: <></>,
+    element: (
+      <Suspense fallback={<Loading className="page-loading" />}>
+        <NativePodResourceStatus />
+      </Suspense>
+    ),
   },
   {
     path: 'schedule',

@@ -300,7 +300,9 @@ function PodItem({ prefix = '', detail, metrics, loading, expanded, onExpand }: 
           value={
             <Tooltip content={detail.name}>
               {prefix ? (
-                <Link to={link}>{<span onClick={handleLinkClick}>{detail.name}</span>}</Link>
+                <Link to={link} state={{ podReferrer: location.pathname }}>
+                  {<span onClick={handleLinkClick}>{detail.name}</span>}
+                </Link>
               ) : (
                 <span>{detail.name}</span>
               )}
