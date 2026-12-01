@@ -15,6 +15,8 @@ import {
   workloadStore,
   hpaStore,
   DetailPagee,
+  Constants,
+  Icon,
   getDisplayName,
   formatTime,
   useCommonActions,
@@ -349,6 +351,8 @@ const DeploymentDetail = () => {
           tabs={tabs}
           cardProps={{
             name: getDisplayName(detail),
+            wrapName: Boolean(projectPaths),
+            icon: <Icon name={Constants.ICON_TYPES[module]} size={28} />,
             authKey,
             params: { workspace, cluster, namespace, name },
             desc: get(detail, 'description', ''),

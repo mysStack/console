@@ -11,6 +11,8 @@ import { Field, notify } from '@kubed/components';
 import {
   DataTable,
   Column,
+  Constants,
+  transformRequestParams,
   useTableActions,
   Icon,
   EditBaseInfoModal,
@@ -33,7 +35,11 @@ import { workloadStore } from '@ks-console/shared';
 import WorkloadStatus from '../../../../components/WorkloadStatus';
 import WorkloadBanner from '../../../clusters/components/WorkloadBanner';
 import WorkLoadAvatar from '../../../clusters/components/workloadAvatar';
-import { getNativeDeploymentPaths, parseScopedDeploymentYaml } from './nativeDeploymentModel';
+import {
+  getNativeDeploymentPaths,
+  parseScopedDeploymentYaml,
+  getDeploymentListRequestParams,
+} from './nativeDeploymentModel';
 
 // types
 import { FormattedWorkload } from '@ks-console/shared';
@@ -308,16 +314,20 @@ const Deployment = () => {
       field: 'status',
       canHide: true,
       width: '22%',
+      filterOptions: [
+        { label: t('RUNNING'), key: 'running' },
+        { label: t('UPDATING'), key: 'updating' },
+        { label: t('STOPPED'), key: 'stopped' },
+      ],
       render: (status, record) => <WorkloadStatus record={record} module={module} />,
     },
     {
-      title: t('PROJECT'),
-      field: 'namespace',
+      title: t('APP'),
+      field: 'app',
       width: '22%',
       canHide: true,
-      render: ns => (
-        <Link to={`/${workspace}/clusters/${cluster}/projects/${namespace}`}>{ns}</Link>
-      ),
+      searchable: true,
+      render: app => app || '-',
     },
     {
       title: t('UPDATE_TIME_TCAP'),
@@ -449,8 +459,12 @@ const Deployment = () => {
         ref={tableRef}
         tableName={`${workspace}.${cluster}.${namespace}.deployments:table:list`}
         rowKey="uid"
-        placeholder={t('SEARCH_BY_NAME')}
+        placeholder={t('SEARCH')}
         url={url}
+        initialState={{ sortBy: [{ id: Constants.LIST_DEFAULT_ORDER[module], desc: true }] }}
+        transformRequestParams={params =>
+          getDeploymentListRequestParams(transformRequestParams(params))
+        }
         columns={columns}
         parameters={{}}
         useStorageState={false}

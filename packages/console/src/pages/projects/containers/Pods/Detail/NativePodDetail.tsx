@@ -7,7 +7,7 @@ import React, { createContext, useContext, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from 'react-query';
 import { Button, Card, Loading, notify } from '@kubed/components';
-import { Eye, Pod, Storage } from '@kubed/icons';
+import { Docker, Eye, Pod, Storage } from '@kubed/icons';
 import styled from 'styled-components';
 import {
   ClusterAliasName,
@@ -66,8 +66,31 @@ const VolumeRow = styled.div`
   }
 
   .volume-mount {
-    margin: 8px 0 0 52px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-radius: 4px;
+    background: ${({ theme }) => theme.palette.accents_0};
     overflow-wrap: anywhere;
+  }
+
+  .volume-mount-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .volume-mount-container svg {
+    flex-shrink: 0;
+  }
+
+  .volume-mount-path {
+    flex: 1 1 160px;
+    min-width: 0;
   }
 `;
 
@@ -147,9 +170,17 @@ function PodVolumes({ detail, paths }: DetailContext) {
                   className="volume-mount"
                   data-test="native-pod-volume-mount"
                 >
-                  {mount.container}
-                  {mount.init ? ` (${t('INIT_CONTAINER')})` : ''} · {t('MOUNT_PATH')}: {mount.path}{' '}
-                  · {t(mount.readOnly ? 'READ_ONLY' : 'READ_AND_WRITE')}
+                  <div className="volume-mount-container">
+                    <Docker size={20} />
+                    <strong>
+                      {mount.container}
+                      {mount.init ? ` (${t('INIT_CONTAINER')})` : ''}
+                    </strong>
+                  </div>
+                  <div className="volume-mount-path">
+                    {t('MOUNT_PATH')}: {mount.path}
+                  </div>
+                  <span>{t(mount.readOnly ? 'READ_ONLY' : 'READ_AND_WRITE')}</span>
                 </div>
               ))}
             </VolumeRow>

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import {
   getNativeDeploymentPaths,
+  getDeploymentListRequestParams,
   matchesDeploymentScope,
   parseScopedDeploymentYaml,
 } from './nativeDeploymentModel';
@@ -74,4 +75,18 @@ test('YAML updates require a valid Deployment object for the current namespace a
       scope,
     ),
   );
+});
+
+test('application filtering uses the V3 workload label and preserves all other query parameters', () => {
+  const query = { sortBy: 'updateTime', status: 'running', limit: 10, page: 2 };
+  assert.deepEqual(getDeploymentListRequestParams(query), query);
+  assert.deepEqual(getDeploymentListRequestParams({ ...query, app: 'my-app' }), {
+    ...query,
+    labelSelector: 'app.kubernetes.io/name=my-app',
+  });
+  assert.deepEqual(
+    getDeploymentListRequestParams({ ...query, app: 'my-app', labelSelector: 'tier=backend' }),
+    { ...query, labelSelector: 'tier=backend,app.kubernetes.io/name=my-app' },
+  );
+  assert.deepEqual(getDeploymentListRequestParams({ ...query, app: '' }), query);
 });

@@ -44,3 +44,13 @@ export function parseScopedDeploymentYaml(
   }
   return data;
 }
+
+/** The resource API filters applications by the same label as the V3 workload list. */
+export function getDeploymentListRequestParams(params: Record<string, any>) {
+  const { app, ...rest } = params;
+  if (!app) return rest;
+  return {
+    ...rest,
+    labelSelector: [rest.labelSelector, `app.kubernetes.io/name=${app}`].filter(Boolean).join(','),
+  };
+}

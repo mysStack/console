@@ -1,17 +1,72 @@
-import assert from 'node:assert';
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { ACTIONS_APP, initialActionState, transitionAction } from './lifecycle';
 
 const source = readFileSync(__filename.replace(/[^/]+$/, 'index.tsx'), 'utf8');
+const first = { action: 'workload.create', restParams: { namespace: 'project-a' } };
+const second = { action: 'workload.template.edit', restParams: { namespace: 'project-b' } };
+const ready = { type: 'ready', name: ACTIONS_APP, current: true } as const;
 
-test('useV3action marks the overlay as the actions app and flushes after mount', () => {
-  assert.match(source, /props=\{\{ actions: true, name: 'consoleV3Actions' \}\}/);
-  assert.match(source, /afterMount=\{appWindow =>/);
+test('the host waits for the Actions registry, and dispatches only after readiness', () => {
+  const loading = transitionAction(initialActionState, { type: 'open', request: first });
+  assert.equal(loading.phase, 'loading');
+  assert.equal(
+    transitionAction(loading, { type: 'ready', name: 'consolev3', current: true }),
+    loading,
+  );
+  assert.equal(transitionAction(loading, { ...ready, current: false }), loading);
+  assert.equal(transitionAction(loading, { type: 'modal', open: false }), loading);
+  const opening = transitionAction(loading, ready);
+  assert.deepEqual(opening, { phase: 'opening', request: first });
+  assert.equal(transitionAction(opening, ready), opening);
+  const open = transitionAction(opening, { type: 'modal', open: true });
+  assert.equal(open.phase, 'open');
+  assert.deepEqual(transitionAction(open, { type: 'modal', open: false }), initialActionState);
+});
+
+test('duplicate requests do not replace the selected action or dispatch twice', () => {
+  const loading = transitionAction(initialActionState, { type: 'open', request: first });
+  assert.equal(transitionAction(loading, { type: 'open', request: second }), loading);
+  const opening = transitionAction(loading, ready);
+  assert.equal(transitionAction(opening, { type: 'open', request: second }), opening);
+  const open = transitionAction(opening, { type: 'modal', open: true });
+  assert.equal(transitionAction(open, { type: 'open', request: second }), open);
+});
+
+test('cancelling startup discards the action even if the child becomes ready later', () => {
+  const loading = transitionAction(initialActionState, { type: 'open', request: first });
+  const cancelled = transitionAction(loading, { type: 'cancel' });
+  assert.deepEqual(cancelled, { phase: 'cancelled' });
+  assert.deepEqual(transitionAction(cancelled, ready), initialActionState);
+  assert.deepEqual(transitionAction(cancelled, { type: 'timeout' }), initialActionState);
+  const reopened = transitionAction(cancelled, { type: 'open', request: second });
+  assert.deepEqual(transitionAction(reopened, ready), { phase: 'opening', request: second });
+});
+
+test('a startup timeout never sends a late action and can be dismissed for a fresh attempt', () => {
+  const loading = transitionAction(initialActionState, { type: 'open', request: first });
+  const failed = transitionAction(loading, { type: 'timeout' });
+  assert.deepEqual(failed, { phase: 'failed', request: first });
+  assert.equal(transitionAction(failed, ready), failed);
+  const idle = transitionAction(failed, { type: 'cancel' });
+  assert.deepEqual(idle, initialActionState);
+  assert.deepEqual(transitionAction(idle, { type: 'open', request: second }), {
+    phase: 'loading',
+    request: second,
+  });
+  const opening = transitionAction(loading, ready);
+  assert.equal(transitionAction(opening, { type: 'timeout' }).phase, 'failed');
+});
+
+test('the host connects readiness, the action registry, and the modal lifecycle', () => {
+  assert.match(source, /props=\{\{ actions: true, name: ACTIONS_APP \}\}/);
+  assert.match(source, /beforeLoad=\{rememberWindow\}/);
+  assert.match(source, /bus\.\$on\('loadCompleted', onReady\)/);
   assert.match(source, /bus\.\$emit\('triggerAction'/);
-  assert.match(source, /pendingRef/);
   assert.match(source, /data-test="console-v3-actions-layer"/);
-  assert.match(source, /width:100%!important/);
-  assert.match(source, /width="100%"/);
+  assert.match(source, /data-test="console-v3-actions-startup"/);
   assert.match(source, /v3ActionModal/);
+  assert.doesNotMatch(source, /setTimeout\(flush/);
   assert.doesNotMatch(source, /\{\.\.\.lifecycles\}/);
 });
