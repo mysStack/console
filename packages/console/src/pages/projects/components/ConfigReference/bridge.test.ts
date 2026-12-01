@@ -564,3 +564,35 @@ test('confirmation tracking uses the original button across an open shadow bound
   assert.equal(resolveConfigReferenceEventTarget(event), button);
   assert.equal(resolveConfigReferenceEventTarget({ target: host } as unknown as Event), host);
 });
+
+// The physical iframe can outlive an Actions instance briefly as it closes.
+test('binds the current Wujie app without borrowing the other action iframe', () => {
+  const mainDoc = { id: 'main' } as unknown as Document;
+  const actionDoc = { id: 'actions' } as unknown as Document;
+  const main = { document: mainDoc, __WUJIE: { id: 'consolev3' } } as unknown as Window;
+  const host = {
+    querySelectorAll: () => [
+      { contentDocument: mainDoc, contentWindow: main, name: 'consolev3' },
+      { contentDocument: actionDoc, contentWindow: {}, name: 'consoleV3Actions' },
+    ],
+  } as unknown as Document;
+  const roots = getConfigReferenceNativeEditRoots(host, main);
+  assert.deepEqual(roots, [host, mainDoc]);
+});
+
+test('a detached Wujie root cannot prevent rebinding or cleaning up live roots', () => {
+  const broken = {
+    addEventListener: () => {
+      throw new TypeError('detached document');
+    },
+  } as unknown as Document;
+  assert.doesNotThrow(() => installConfigReferenceNativeEdit(broken, () => {})());
+  const detachedAfterBinding = {
+    addEventListener: () => {},
+    removeEventListener: () => {
+      throw new TypeError('detached document');
+    },
+  } as unknown as Document;
+  const uninstall = installConfigReferenceNativeEdit(detachedAfterBinding, () => {});
+  assert.doesNotThrow(uninstall);
+});

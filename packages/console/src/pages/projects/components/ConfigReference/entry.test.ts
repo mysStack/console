@@ -68,7 +68,9 @@ test('按需动作实例关闭后释放桥接，新会话只在当前 Actions �
     src.indexOf('const draftSource'),
   );
   assert.match(afterActionMount, /bindRoot\(appWindow, 'consoleV3Actions'\)/);
-  assert.match(finishSession, /else cleanup\(\)/);
+  assert.match(finishSession, /cleanup\(\)/);
+  assert.match(finishSession, /setTimeout\(/);
+  assert.match(finishSession, /!sessionRef.current && mainWindowRef.current/);
   assert.doesNotMatch(openEditor, /bindRoot\(/);
   assert.doesNotMatch(src, /actionWindowRef/);
 });

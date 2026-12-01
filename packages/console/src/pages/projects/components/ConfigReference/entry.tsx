@@ -423,8 +423,17 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
     sessionRef.current = undefined;
     openingRef.current = false;
     setDraftVersion(value => value + 1);
-    if (mainWindowRef.current) bindRoot(mainWindowRef.current, 'consolev3');
-    else cleanup();
+    cleanup();
+    if (mainWindowRef.current) {
+      // V3 calls onCancel before destroying the Actions modal. Restore the
+      // main bridge after React has removed the action layer.
+      rootRetryTimerRef.current = setTimeout(() => {
+        rootRetryTimerRef.current = undefined;
+        if (!sessionRef.current && mainWindowRef.current) {
+          bindRoot(mainWindowRef.current, 'consolev3');
+        }
+      }, 0);
+    }
   };
   openEditorRef.current = async () => {
     if (openingRef.current || sessionRef.current) return;

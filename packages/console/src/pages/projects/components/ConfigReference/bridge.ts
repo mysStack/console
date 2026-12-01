@@ -45,6 +45,9 @@ export function getConfigReferenceNativeEditRoots(
   shadow?: ShadowRoot | null,
 ): ConfigReferenceDomRoot[] {
   const roots: ConfigReferenceDomRoot[] = [];
+  const getAppId = (app?: Window | null) =>
+    (app as (Window & { __WUJIE?: { id?: string } }) | undefined)?.__WUJIE?.id;
+  const appId = getAppId(appWindow);
   const add = (root: ConfigReferenceDomRoot | null | undefined) => {
     if (root && !roots.includes(root)) {
       roots.push(root);
@@ -56,7 +59,14 @@ export function getConfigReferenceNativeEditRoots(
     }
     (node as ParentNode).querySelectorAll('iframe').forEach(frame => {
       try {
-        add((frame as HTMLIFrameElement).contentDocument);
+        const iframe = frame as HTMLIFrameElement;
+        const frameId =
+          getAppId(iframe.contentWindow) ||
+          iframe.getAttribute?.('data-wujie-id') ||
+          (iframe.name === 'consoleV3Actions' ? iframe.name : undefined);
+        // A closed Actions sandbox can still be present while the main
+        // application resumes. It does not belong to the main form root.
+        if (!appId || !frameId || appId === frameId) add(iframe.contentDocument);
       } catch {
         // Cross-origin frames are not interceptable.
       }
@@ -129,8 +139,20 @@ export function installConfigReferenceNativeEdit(root: ConfigReferenceDomRoot, o
     onOpen();
   };
   // Capture before the native delegated React handler creates its own modal.
-  root.addEventListener('click', handleClick, { capture: true });
-  return () => root.removeEventListener('click', handleClick, { capture: true });
+  try {
+    root.addEventListener('click', handleClick, { capture: true });
+  } catch {
+    // Wujie document proxies may already be detached. Other live roots
+    // still receive their own listeners independently.
+    return () => {};
+  }
+  return () => {
+    try {
+      root.removeEventListener('click', handleClick, { capture: true });
+    } catch {
+      // The owning Wujie document was destroyed after binding.
+    }
+  };
 }
 
 function getRootDocument(root: ConfigReferenceDomRoot): Document {
