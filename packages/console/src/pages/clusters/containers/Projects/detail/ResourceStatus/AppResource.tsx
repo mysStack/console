@@ -5,7 +5,7 @@
 
 import { Constants, getAreaChartOps, Icon, PathParams } from '@ks-console/shared';
 import { AreaChart } from '@kubed/charts';
-import { LoadingOverlay } from '@kubed/components';
+import { LoadingOverlay, Skeleton } from '@kubed/components';
 import { get } from 'lodash';
 import * as React from 'react';
 import { MouseEvent } from 'react';
@@ -210,7 +210,7 @@ const AppResource = (props: IAppResource) => {
       data-test={resourceLink ? 'native-overview-counts' : undefined}
       data-ready={quotaQuery.isSuccess && statusQuery.isSuccess ? 'true' : 'false'}
     >
-      <LoadingOverlay visible={isFetching} />
+      {!resourceLink && <LoadingOverlay visible={isFetching} />}
       {appResource
         // .filter(item => !item.disabled)
         .map(item => {
@@ -237,26 +237,46 @@ const AppResource = (props: IAppResource) => {
                 }
                 data-test={resourceLink ? `native-overview-resource-${module}` : undefined}
               >
-                <ItemTitle>{num ?? '-'}</ItemTitle>
+                <ItemTitle>
+                  {resourceLink && quotaQuery.isLoading ? (
+                    <Skeleton
+                      height={16}
+                      width={32}
+                      radius="sm"
+                      data-test="native-overview-count-loading"
+                    />
+                  ) : (
+                    (num ?? '-')
+                  )}
+                </ItemTitle>
                 <ItemDesc>{t(`${name}_PL`)}</ItemDesc>
               </ItemContent>
               {hasMonitoring && (
                 <ItemChart>
-                  <AreaChart
-                    {...config}
-                    // TODO: support CartesianGrid vertical
-                    // TODO: support Area dot
-                    categories={['COUNT']}
-                    dataKey="time"
-                    // width={'100%'}
-                    showGridLines={false}
-                    showXAxis={false}
-                    showYAxis={false}
-                    showLegend={false}
-                    showGradient={false}
-                    showTooltip={!!config?.data.length}
-                    height={40}
-                  />
+                  {resourceLink && isFetching && !appData ? (
+                    <Skeleton
+                      height={40}
+                      width="100%"
+                      radius="sm"
+                      data-test="native-overview-chart-loading"
+                    />
+                  ) : (
+                    <AreaChart
+                      {...config}
+                      // TODO: support CartesianGrid vertical
+                      // TODO: support Area dot
+                      categories={['COUNT']}
+                      dataKey="time"
+                      // width={'100%'}
+                      showGridLines={false}
+                      showXAxis={false}
+                      showYAxis={false}
+                      showLegend={false}
+                      showGradient={false}
+                      showTooltip={!!config?.data.length}
+                      height={40}
+                    />
+                  )}
                 </ItemChart>
               )}
             </Item>

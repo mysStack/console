@@ -113,32 +113,34 @@ function PodVolumes({ detail, paths }: DetailContext) {
                   </div>
                 </div>
               </div>
-              <div className="volume-attributes">
-                {volume.claimName && canViewClaims ? (
-                  <Link to={`${paths.project}/volumes/${volume.claimName}`}>
-                    {volume.claimName}
-                  </Link>
-                ) : (
-                  <span>{volume.source}</span>
-                )}
-                {volume.claimName && (
-                  <>
-                    <span>
-                      {t('CAPACITY')}: {volume.capacity || '-'}
-                    </span>
-                    <span>
-                      {t('STORAGE_CLASS')}: {volume.storageClassName || '-'}
-                    </span>
-                    <span>
-                      {t('ACCESS_MODE_TCAP')}:{' '}
-                      {Array.isArray(volume.accessMode)
-                        ? volume.accessMode.join(', ')
-                        : volume.accessMode || '-'}
-                    </span>
-                    {isFetching && <span aria-live="polite">{t('LOADING')}</span>}
-                  </>
-                )}
-              </div>
+              {(volume.claimName || volume.source !== '-') && (
+                <div className="volume-attributes">
+                  {volume.claimName && canViewClaims ? (
+                    <Link to={`${paths.project}/volumes/${volume.claimName}`}>
+                      {volume.claimName}
+                    </Link>
+                  ) : (
+                    <span>{volume.source}</span>
+                  )}
+                  {volume.claimName && (
+                    <>
+                      <span>
+                        {t('CAPACITY')}: {volume.capacity || '-'}
+                      </span>
+                      <span>
+                        {t('STORAGE_CLASS')}: {volume.storageClassName || '-'}
+                      </span>
+                      <span>
+                        {t('ACCESS_MODE_TCAP')}:{' '}
+                        {Array.isArray(volume.accessMode)
+                          ? volume.accessMode.join(', ')
+                          : volume.accessMode || '-'}
+                      </span>
+                      {isFetching && <span aria-live="polite">{t('LOADING')}</span>}
+                    </>
+                  )}
+                </div>
+              )}
               {volume.mounts.map(mount => (
                 <div
                   key={`${mount.init}-${mount.container}-${mount.path}`}
@@ -303,6 +305,7 @@ function PodDetailContent({ detail, paths }: DetailContext) {
           authKey: 'pods',
           icon: <Pod size={28} />,
           name: getDisplayName(detail),
+          wrapName: true,
           desc: detail.description || '',
           params: { cluster, namespace, name },
           attrs,

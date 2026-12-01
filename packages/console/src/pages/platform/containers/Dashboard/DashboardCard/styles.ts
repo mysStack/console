@@ -95,6 +95,9 @@ export const TopWrapper = styled.div`
       .field-value {
         font-size: 28px;
         line-height: 44px;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
       }
     }
   }

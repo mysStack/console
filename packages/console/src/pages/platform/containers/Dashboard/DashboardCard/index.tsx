@@ -6,7 +6,7 @@
 import React from 'react';
 import { get } from 'lodash';
 import { Link } from 'react-router-dom';
-import { Card, Field, LoadingOverlay } from '@kubed/components';
+import { Card, Field, Skeleton } from '@kubed/components';
 import { hasPermission, monitorStore } from '@ks-console/shared';
 
 import { Wrapper, TopWrapper } from './styles';
@@ -87,7 +87,7 @@ const DashboardCard = () => {
     <Wrapper>
       <TopWrapper>
         {resources.map(resource => {
-          const value = get(data, `${resource.metric}.data.result[0].value[1]`, '0');
+          const value = get(data, `${resource.metric}.data.result[0].value[1]`);
 
           return (
             !resource.hide && (
@@ -117,7 +117,21 @@ const DashboardCard = () => {
                 <Field
                   className="numbers"
                   label={value === '1' ? t(resource.name) : t(`${resource.name}_PL`)}
-                  value={`${value}`}
+                  value={
+                    isLoading ? (
+                      <div
+                        data-test="dashboard-stat-loading"
+                        role="status"
+                        aria-label={t('LOADING')}
+                      >
+                        <Skeleton height={28} width={48} radius="sm" />
+                      </div>
+                    ) : value == null ? (
+                      '—'
+                    ) : (
+                      `${value}`
+                    )
+                  }
                 />
                 <img src={resource.img} alt="" className="image" />
                 <img src={resource.hoverImg} alt="" className="hoverImage" />
@@ -126,7 +140,6 @@ const DashboardCard = () => {
           );
         })}
       </TopWrapper>
-      <LoadingOverlay visible={isLoading} />
     </Wrapper>
   );
 };

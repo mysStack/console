@@ -31,6 +31,7 @@ export interface SideProps {
   module?: string;
   authKey?: string;
   name?: string;
+  wrapName?: boolean;
   desc?: string;
   params?: Record<string, any>;
   actions?: DetailAction[];
@@ -85,6 +86,7 @@ function DetailCard({
   authKey,
   actions,
   name,
+  wrapName = false,
   params,
   breadcrumbs,
   desc,
@@ -147,9 +149,9 @@ function DetailCard({
     <Card padding={0}>
       <BaseWrapper>
         {renderBreadCrumbs()}
-        <BaseTitle>
+        <BaseTitle $wrapName={wrapName}>
           {renderIcon()}
-          <span>{name}</span>
+          <span title={name}>{name}</span>
         </BaseTitle>
         <Description>{desc}</Description>
         <BtnGroupWrapper>{renderDetailButton ? renderDetailButton() : null}</BtnGroupWrapper>

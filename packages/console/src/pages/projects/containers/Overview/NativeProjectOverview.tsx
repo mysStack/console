@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from 'react-query';
-import { Button, Card, Field, Loading, Select } from '@kubed/components';
+import { Button, Card, Field, Loading, Select, Skeleton } from '@kubed/components';
 import { Project } from '@kubed/icons';
 import {
   ClusterAliasName,
@@ -67,7 +67,15 @@ function ProjectRank({ scope }: { scope: ProjectScope }) {
         onChange={setMetric}
       />
       {query.isLoading ? (
-        <Loading />
+        <div
+          role="status"
+          aria-label={t('LOADING')}
+          style={{ display: 'grid', gap: 12, marginTop: 12 }}
+        >
+          <Skeleton height={20} radius="sm" />
+          <Skeleton height={20} radius="sm" />
+          <Skeleton height={20} radius="sm" />
+        </div>
       ) : query.isError ? (
         <p>{t('FAILED')}</p>
       ) : !rows.length ? (

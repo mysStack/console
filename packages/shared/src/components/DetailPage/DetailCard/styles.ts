@@ -15,7 +15,7 @@ const BaseWrapper = styled.div`
   padding: 12px;
 `;
 
-const BaseTitle = styled.div`
+const BaseTitle = styled.div<{ $wrapName?: boolean }>`
   margin-bottom: 4px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -30,16 +30,17 @@ const BaseTitle = styled.div`
   font-weight: 600;
   color: #36435c;
   display: flex;
-  align-items: center;
+  align-items: ${({ $wrapName }) => ($wrapName ? 'flex-start' : 'center')};
   span {
     text-overflow: ellipsis;
-    white-space: nowrap;
-    word-wrap: normal;
+    white-space: ${({ $wrapName }) => ($wrapName ? 'normal' : 'nowrap')};
+    overflow-wrap: ${({ $wrapName }) => ($wrapName ? 'anywhere' : 'normal')};
     overflow: hidden;
   }
 
   .kubed-icon {
     margin-right: 8px;
+    ${({ $wrapName }) => $wrapName && 'flex-shrink: 0;'}
   }
 `;
 
