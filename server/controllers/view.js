@@ -322,11 +322,9 @@ const renderLogin = async ctx => {
     }
   }
 
-  const oauthServers = await getOAuthInfo(ctx);
+  const [oauthServers, themeData] = await Promise.all([getOAuthInfo(ctx), getTheme(ctx)]);
 
-  await renderAuthentication(ctx, {
-    oauthServers: oauthServers || [],
-  });
+  await renderAuthentication(ctx, { oauthServers: oauthServers || [] }, themeData);
 };
 
 const renderLoginConfirm = async ctx => {

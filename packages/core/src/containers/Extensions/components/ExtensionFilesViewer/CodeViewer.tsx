@@ -3,13 +3,12 @@
  * https://github.com/kubesphere/console/blob/master/LICENSE
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import { saveAs } from 'file-saver';
-import { Tooltip } from '@kubed/components';
+import { Loading, Tooltip } from '@kubed/components';
 import { File, Copy, Download } from '@kubed/icons';
 
 import { copyToClipboard } from '@ks-console/shared';
-import { Prism } from './Prism';
 import {
   Root,
   Header,
@@ -27,6 +26,7 @@ interface CodeViewerProps {
 }
 
 const DELAY = 2000;
+const Prism = React.lazy(() => import('./Prism').then(module => ({ default: module.Prism })));
 
 export function CodeViewer({ filePath, data, language }: CodeViewerProps) {
   const [isCopied, setIsCopied] = useState(false);
@@ -76,7 +76,9 @@ export function CodeViewer({ filePath, data, language }: CodeViewerProps) {
         </HeaderButtons>
       </Header>
       <Content>
-        <Prism language={language}>{data}</Prism>
+        <Suspense fallback={<Loading />}>
+          <Prism language={language}>{data}</Prism>
+        </Suspense>
       </Content>
     </Root>
   );

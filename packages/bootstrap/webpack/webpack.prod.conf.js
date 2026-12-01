@@ -84,6 +84,14 @@ const webpackConfig = merge(baseWebpackConfig, {
     ],
     splitChunks: {
       cacheGroups: {
+        extensionSyntax: {
+          // Only the extension file viewer consumes the full Prism grammar registry.
+          // Keep it out of the initial vendor bundle.
+          chunks: 'async',
+          priority: 10,
+          test: /[\\/]node_modules[\\/](?:react-syntax-highlighter|refractor|prismjs)[\\/]/,
+          name: 'extension-syntax',
+        },
         commons: {
           chunks: 'all',
           minChunks: 1,

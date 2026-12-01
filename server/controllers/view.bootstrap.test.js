@@ -245,6 +245,28 @@ test('login still fetches its theme when no page bootstrap promise is supplied',
   assert.equal(calls.filter(x => x === 'getTheme').length, 1);
 });
 
+test('login reads OAuth providers and theme concurrently before rendering', async () => {
+  const gate = deferred();
+  const providers = [{ title: 'Fixture OAuth' }];
+  const { view, calls } = loadView({ getOAuthInfo: () => gate.promise });
+  const ctx = context();
+  const pending = view.renderLogin(ctx);
+  try {
+    await tick();
+    assert.ok(calls.includes('getOAuthInfo'));
+    assert.ok(calls.includes('getTheme'));
+    assert.equal(ctx.rendered.length, 0);
+  } finally {
+    gate.resolve(providers);
+    await pending;
+  }
+  assert.equal(calls.filter(x => x === 'getTheme').length, 1);
+  assert.deepEqual(
+    JSON.parse(decodeURIComponent(ctx.rendered[0].data.globals)).oauthServers,
+    providers,
+  );
+});
+
 test('login uses the dedicated auth entry when its manifest is present', async () => {
   const entry = { js: ['entry/auth.fixture.js'], css: [] };
   const { view, calls } = loadView(
