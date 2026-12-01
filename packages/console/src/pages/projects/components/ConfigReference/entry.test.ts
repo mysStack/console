@@ -52,3 +52,23 @@ test('工作台 Wujie alive 复用实例时 activated 也要挂配置引用桥',
   );
   assert.match(deployment, /afterMount\(appWindow\)/);
 });
+
+test('按需动作实例关闭后释放桥接，新会话只在当前 Actions 就绪时绑定', () => {
+  const src = readFileSync(join(__dirname, 'entry.tsx'), 'utf8');
+  const afterActionMount = src.slice(
+    src.indexOf('const afterActionMount'),
+    src.indexOf('const afterUnmount'),
+  );
+  const finishSession = src.slice(
+    src.indexOf('const finishSession'),
+    src.indexOf('openEditorRef.current = async'),
+  );
+  const openEditor = src.slice(
+    src.indexOf('openEditorRef.current = async'),
+    src.indexOf('const draftSource'),
+  );
+  assert.match(afterActionMount, /bindRoot\(appWindow, 'consoleV3Actions'\)/);
+  assert.match(finishSession, /else cleanup\(\)/);
+  assert.doesNotMatch(openEditor, /bindRoot\(/);
+  assert.doesNotMatch(src, /actionWindowRef/);
+});

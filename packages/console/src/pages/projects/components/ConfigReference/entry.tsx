@@ -36,7 +36,6 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
   const actions = useV3action();
   const sessionRef = useRef<ReturnType<typeof createConfigReferenceDraftSession>>();
   const mainWindowRef = useRef<Window>();
-  const actionWindowRef = useRef<Window>();
   const openEditorRef = useRef<() => void>();
   const openingRef = useRef(false);
   const removeEditListenerRef = useRef<() => void>();
@@ -412,7 +411,6 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
   );
   const afterActionMount = useCallback(
     (appWindow: Window) => {
-      actionWindowRef.current = appWindow;
       if (sessionRef.current) bindRoot(appWindow, 'consoleV3Actions');
     },
     [bindRoot],
@@ -426,6 +424,7 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
     openingRef.current = false;
     setDraftVersion(value => value + 1);
     if (mainWindowRef.current) bindRoot(mainWindowRef.current, 'consolev3');
+    else cleanup();
   };
   openEditorRef.current = async () => {
     if (openingRef.current || sessionRef.current) return;
@@ -451,7 +450,6 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
         onCancelled: finishSession,
         onError: () => notify.error(t('CONFIG_REFERENCE_SAVE_FAILED')),
       });
-      if (actionWindowRef.current) bindRoot(actionWindowRef.current, 'consoleV3Actions');
       actions.open({
         action: 'workload.template.edit',
         v3Module: 'workload',
