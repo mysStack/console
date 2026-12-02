@@ -38,7 +38,7 @@ const eventer = () => {
   bus.$emit('documentClick', {});
 };
 
-export default function BaseLayout() {
+export default function BaseLayout({ extensionsReady }: { extensionsReady: boolean }) {
   const navigate = useNavigate();
   const { cluster } = useParams();
 
@@ -172,11 +172,11 @@ export default function BaseLayout() {
         $licenseTipHeight={0}
         $navbarHeight={StylesConstants.PAGE_HEADER_NAVBAR_HEIGHT}
       />
-      <Header />
+      <Header extensionsReady={extensionsReady} />
       <Main $headerHight={headerHight}>
         <Outlet />
       </Main>
-      <Toolbox />
+      {extensionsReady && <Toolbox />}
     </>
   );
 }

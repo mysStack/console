@@ -4,10 +4,9 @@
  */
 
 import { Loading } from '@kubed/components';
-import { default as React, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { RouteObject } from 'react-router-dom';
-import { Navigate, useRoutes } from 'react-router-dom';
-import { create } from 'zustand';
+import { matchRoutes, Navigate, useLocation, useRoutes } from 'react-router-dom';
 
 import BaseLayout from './components/Layouts/BaseLayout';
 import { sessionRoutes } from './containers/Session/routes';
@@ -18,69 +17,63 @@ import marketplaceRoutes from './containers/Marketplace/routes';
 import { routes as supportRoutes } from './containers/Support';
 import { registerRemoteExtensions } from './utils/extensions.remote';
 
-const baseRoutes: RouteObject[] = [...sessionRoutes];
-
 const homePage = globals.config.homePage || '/dashboard';
+let registration: Promise<unknown> | undefined;
 
-const useRouterStore = create<{
-  data: { hasInit: Boolean; routes: RouteObject[] };
-  setRoutes: (routes: RouteObject[]) => void;
-}>(set => ({
-  data: {
-    hasInit: false,
-    routes: baseRoutes,
-  },
-  setRoutes: routes => {
-    set({ data: { hasInit: true, routes } });
-  },
-}));
+function consoleRoutes(extensionsReady: boolean): RouteObject[] {
+  const index: RouteObject = { index: true, element: <Navigate to={homePage} replace /> };
+  const loading = <Loading className="page-loading" />;
+  const dashboard = globals.context.routes.find(route => route.path === '/dashboard');
+  if (
+    !extensionsReady &&
+    !(
+      globals.user?.username &&
+      homePage === '/dashboard' &&
+      React.isValidElement(dashboard?.element)
+    )
+  ) {
+    return [...sessionRoutes, { path: '*', element: loading }];
+  }
 
-function Pages() {
-  const setRoutes = useRouterStore(state => state.setRoutes);
-  useEffect(() => {
-    registerRemoteExtensions()?.finally(() => {
-      const pages = {
-        path: '/',
-        element: <BaseLayout />,
-        children: [
-          ...globals.context.routes,
-          ...extensionsRoutes,
-          ...marketplaceRoutes,
-          ...supportRoutes,
-          ...errorRoutes,
-          {
-            index: true,
-            element: <Navigate to={homePage} replace />,
-          },
-          {
-            path: '*',
-            element: <NotFound />,
-          },
-        ],
-      };
+  // Only the authenticated built-in dashboard can render before remote routes,
+  // menus and translations have registered. Other URLs retain their location.
+  const children: RouteObject[] = extensionsReady
+    ? [
+        ...globals.context.routes,
+        ...extensionsRoutes,
+        ...marketplaceRoutes,
+        ...supportRoutes,
+        ...errorRoutes,
+        index,
+        { path: '*', element: <NotFound /> },
+      ]
+    : [index, { ...dashboard, element: React.cloneElement(dashboard!.element) }];
 
-      const routes = [pages, ...baseRoutes];
-      setRoutes(routes);
-    });
-  }, [setRoutes]);
-
-  return <Loading className="page-loading" />;
+  return [
+    { path: '/', element: <BaseLayout extensionsReady={extensionsReady} />, children },
+    ...sessionRoutes,
+    ...(!extensionsReady ? [{ path: '*', element: loading }] : []),
+  ];
 }
 
-export default function () {
-  const data = useRouterStore(state => state.data);
-  const router = React.useMemo(() => {
-    if (!data.hasInit) {
-      return [
-        ...data.routes,
-        {
-          path: '*',
-          Component: Pages,
-        },
-      ];
-    } else {
-      return data.routes;
-    }
-  }, [data]);
-  return useRoutes(router);
+export default function Pages() {
+  const location = useLocation();
+  const sessionPage = !!matchRoutes(sessionRoutes, location);
+  const [extensionsReady, setExtensionsReady] = useState(false);
+
+  useEffect(() => {
+    if (sessionPage) return;
+    let mounted = true;
+    registration ??= Promise.resolve().then(registerRemoteExtensions);
+    const finish = () => {
+      if (mounted) setExtensionsReady(true);
+    };
+    registration.then(finish, finish);
+    return () => {
+      mounted = false;
+    };
+  }, [sessionPage]);
+
+  const routes = useMemo(() => consoleRoutes(extensionsReady), [extensionsReady]);
+  return useRoutes(routes);
 }

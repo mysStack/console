@@ -3,20 +3,13 @@
  * https://github.com/kubesphere/console/blob/master/LICENSE
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import cx from 'classnames';
 import { Link } from 'react-router-dom';
 import type { ButtonProps } from '@kubed/components';
 import { Button } from '@kubed/components';
 import { Dashboard, Cogwheel, PlugCircle } from '@kubed/icons';
-import {
-  checker,
-  useGlobalStore,
-  useEventEmitter,
-  permissionStore,
-  hasPermission,
-  Icon,
-} from '@ks-console/shared';
+import { checker, useEventEmitter, permissionStore, hasPermission, Icon } from '@ks-console/shared';
 
 import { EXTENSIONS_PAGE_PATHS } from '../../../constants/extension';
 import ProfileMenu from './ProfileMenu';
@@ -32,9 +25,8 @@ const {
 } = checker;
 
 const { getGlobalNavs } = permissionStore();
-const platformNavKey = 'GLOBAL_NAV';
 
-export default function Header() {
+export default function Header({ extensionsReady }: { extensionsReady: boolean }) {
   const [isScroll, setIsScroll] = useState(false);
   const kseLogo = globals.config.logo || globals.defaultTheme.logo;
   const logo = globals.useDefaultTheme ? kseLogo : globals.theme.logo;
@@ -77,15 +69,9 @@ export default function Header() {
     };
   }, []);
 
-  const { getNav, setNav } = useGlobalStore();
-  let navs = getNav(platformNavKey);
+  const navs = useMemo(() => getGlobalNavs(), [extensionsReady]);
 
   useEffect(() => {
-    if (!navs) {
-      navs = getGlobalNavs();
-      setNav(platformNavKey, navs);
-    }
-
     const scrollHandler = () => setIsScroll(document.documentElement.scrollTop > 10);
     document.addEventListener('scroll', scrollHandler);
     return () => document.removeEventListener('scroll', scrollHandler);
@@ -170,7 +156,7 @@ export default function Header() {
           </Link>
         </LogoWrapper>
         <NavbarRight>
-          <ExtensionComp navs={navs} />
+          <ExtensionComp navs={navs} loading={!extensionsReady} />
           <Button key="settings" as={Link} variant="text" className="global-nav" to="/settings">
             <Cogwheel />
           </Button>

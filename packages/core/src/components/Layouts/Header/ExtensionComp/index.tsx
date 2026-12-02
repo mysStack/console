@@ -6,7 +6,7 @@
 import React, { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { isEmpty } from 'lodash';
-import { Button, Drawer, Field } from '@kubed/components';
+import { Button, Drawer, Field, Loading } from '@kubed/components';
 import { Close, PlugCircle } from '@kubed/icons';
 
 import type { NavMenuItem } from '@ks-console/shared';
@@ -20,7 +20,7 @@ interface GlobalNavItem extends NavMenuItem {
   roleTemplate?: string;
 }
 
-const ExtensionComp = ({ navs = [] }: { navs: GlobalNavItem[] }) => {
+const ExtensionComp = ({ navs = [], loading }: { navs: GlobalNavItem[]; loading: boolean }) => {
   const [visible, setVisible] = useState(false);
 
   const onOpen = useCallback(() => {
@@ -56,7 +56,9 @@ const ExtensionComp = ({ navs = [] }: { navs: GlobalNavItem[] }) => {
             </Button>
           </div>
           <div className="content">
-            {isEmpty(navs) ? (
+            {loading ? (
+              <Loading />
+            ) : isEmpty(navs) ? (
               <StyledEmpty
                 image={<PlugCircle size={48} />}
                 imageClassName="imageClass"
