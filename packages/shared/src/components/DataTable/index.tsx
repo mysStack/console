@@ -213,16 +213,32 @@ function DataTableComponent<
 
   const [enabledLoading, setEnabledLoading] = useState(true);
 
-  const debouncedRefetch = debounce(async () => {
-    setEnabledLoading(false);
-    await refetch();
+  const scheduleWatchRefresh = useRef<() => void>();
+  useEffect(() => {
+    let active = true;
     setEnabledLoading(true);
-  }, 1000);
+    const refresh = debounce(async () => {
+      setEnabledLoading(false);
+      try {
+        await refetch();
+      } finally {
+        if (active) setEnabledLoading(true);
+      }
+    }, 1000);
+    scheduleWatchRefresh.current = refresh;
+
+    return () => {
+      active = false;
+      refresh.cancel();
+      scheduleWatchRefresh.current = undefined;
+    };
+  }, [refetch, url, watchOptions?.url, watchOptions?.enabled]);
+
   const useWebSocketOptions: TableProps<T>['watchOptions'] = {
     ...DEFAULT_WATCH_OPTIONS,
     ...watchOptions,
     format,
-    onAddedOrDeleted: () => debouncedRefetch(),
+    onAddedOrDeleted: () => scheduleWatchRefresh.current?.(),
   };
   const { message } = useWebSocket<Record<string, any>, T>(useWebSocketOptions);
   const websocketMessageType = message?.type;
