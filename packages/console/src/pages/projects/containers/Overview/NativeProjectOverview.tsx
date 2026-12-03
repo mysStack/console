@@ -1,16 +1,19 @@
 import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from 'react-query';
+import { get } from 'lodash';
 import { Button, Card, Field, Loading, Select, Skeleton } from '@kubed/components';
 import { Project } from '@kubed/icons';
 import {
   ClusterAliasName,
   FormattedNamespace,
   getDisplayName,
+  getPath,
   getSuitableValue,
   hasClusterModule,
   hasKSModule,
   hasPermission,
+  joinSelector,
   limitRangesStore,
   quotaStore,
   request,
@@ -117,18 +120,27 @@ function ProjectApps({ scope }: { scope: ProjectScope }) {
   const query = useQuery(
     ['nativeProjectOverviewApps', scope],
     () =>
-      request.get<never, any>(openpitrixStore.getApplicationUrl(scope), {
-        params: { limit: 3 },
+      request.get<never, any>(`${openpitrixStore.defaultUrl}${getPath(scope)}/applications`, {
+        params: {
+          limit: 3,
+          labelSelector: joinSelector({
+            'kubesphere.io/workspace': scope.workspace,
+            'kubesphere.io/cluster': scope.cluster,
+            'kubesphere.io/namespace': scope.namespace,
+          }),
+        },
         headers: { 'x-ignore-error-notify': 'true' },
       }),
     { retry: false },
   );
   const items = Array.isArray(query.data?.items) ? query.data.items : [];
-  if (!items.length) return null;
+  const status = get(query.error, 'response.status');
+  if (status === 401 || status === 403 || (!items.length && !query.isError)) return null;
   const prefix = getProjectResourceHref(scope, 'applications/template');
   return (
     <Card className="mb12">
       <h3>{t('INSTALLED_APPS')}</h3>
+      {query.isError && <p role="status">{t('FAILED')}</p>}
       {items.slice(0, 3).map((item: any) => {
         const name = item.metadata?.name || item.name;
         return name ? (
@@ -139,7 +151,7 @@ function ProjectApps({ scope }: { scope: ProjectScope }) {
           </div>
         ) : null;
       })}
-      <Link to={prefix}>{t('VIEW_MORE')}</Link>
+      {items.length > 0 && <Link to={prefix}>{t('VIEW_MORE')}</Link>}
     </Card>
   );
 }
