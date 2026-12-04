@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useParams } from 'react-router-dom';
 import { request, useV3action, workloadStore } from '@ks-console/shared';
 import { notify } from '@kubed/components';
+import WujieReact from 'wujie-react';
 import { createConfigReferenceDraftSession } from './draft';
 import { createConfigReferenceNativeCallbacks } from './nativeEdit';
 import type { ConfigReferenceWorkloadModule } from './path';
@@ -36,7 +37,9 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
   const actions = useV3action();
   const sessionRef = useRef<ReturnType<typeof createConfigReferenceDraftSession>>();
   const mainWindowRef = useRef<Window>();
-  const openEditorRef = useRef<() => void>();
+  const openEditorRef = useRef<(preferMain?: boolean) => void>();
+  const closeMainEditorRef = useRef<() => void>();
+  const openGenerationRef = useRef(0);
   const openingRef = useRef(false);
   const removeEditListenerRef = useRef<() => void>();
   const removeConfirmationListenerRef = useRef<() => void>();
@@ -101,7 +104,11 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
   }, [closeInline]);
 
   const bindRoot = useCallback(
-    (appWindow: Window, appName: 'consolev3' | 'consoleV3Actions') => {
+    (
+      appWindow: Window,
+      appName: 'consolev3' | 'consoleV3Actions',
+      editing = appName === 'consoleV3Actions',
+    ) => {
       cleanup();
       if (!appWindow?.document) {
         return;
@@ -114,7 +121,7 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
       if (shouldWaitForConfigReferenceShadowRoot(app, appName)) {
         rootRetryTimerRef.current = setTimeout(() => {
           rootRetryTimerRef.current = undefined;
-          bindRoot(appWindow, appName);
+          bindRoot(appWindow, appName, editing);
         }, 50);
         return;
       }
@@ -146,7 +153,7 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
       let containerIntent: 'confirm' | 'cancel' | undefined;
       const trackContainer = () => {
         const session = sessionRef.current;
-        if (appName !== 'consoleV3Actions' || !session) return;
+        if (!editing || !session) return;
         const current = findConfigReferenceContainerName(root);
         if (current === editingContainer) return;
         if (editingContainer) {
@@ -284,11 +291,11 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
       };
 
       let refreshIntercepts = () => {};
-      if (appName === 'consolev3') {
+      if (!editing) {
         refreshIntercepts = () => {
           removeEditListenerRef.current?.();
           const removes = collectRoots().map(editRoot =>
-            installConfigReferenceNativeEdit(editRoot, () => openEditorRef.current?.()),
+            installConfigReferenceNativeEdit(editRoot, () => openEditorRef.current?.(true)),
           );
           removeEditListenerRef.current = () => {
             removes.forEach(remove => remove());
@@ -405,7 +412,7 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
   const afterMount = useCallback(
     (appWindow: Window) => {
       mainWindowRef.current = appWindow;
-      bindRoot(appWindow, 'consolev3');
+      bindRoot(appWindow, 'consolev3', Boolean(closeMainEditorRef.current));
     },
     [bindRoot],
   );
@@ -416,10 +423,21 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
     [bindRoot],
   );
   const afterUnmount = useCallback(() => {
-    cleanup();
     mainWindowRef.current = undefined;
+    openGenerationRef.current += 1;
+    openingRef.current = false;
+    closeMainEditorRef.current?.();
+    cleanup();
   }, [cleanup]);
+  useEffect(() => {
+    return () => {
+      openGenerationRef.current += 1;
+      openingRef.current = false;
+      closeMainEditorRef.current?.();
+    };
+  }, [cluster, namespace, name, module]);
   const finishSession = () => {
+    closeMainEditorRef.current = undefined;
     sessionRef.current = undefined;
     openingRef.current = false;
     setDraftVersion(value => value + 1);
@@ -435,13 +453,15 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
       }, 0);
     }
   };
-  openEditorRef.current = async () => {
+  openEditorRef.current = async (preferMain = false) => {
     if (openingRef.current || sessionRef.current) return;
     openingRef.current = true;
+    const generation = ++openGenerationRef.current;
     try {
       const origin = await request.get(
         workloadStore(module).getDetailUrl({ cluster, namespace, name }),
       );
+      if (generation !== openGenerationRef.current) return;
       const detail = { _originData: origin, cluster, namespace, name };
       const session = createConfigReferenceDraftSession(origin);
       sessionRef.current = session;
@@ -459,7 +479,7 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
         onCancelled: finishSession,
         onError: () => notify.error(t('CONFIG_REFERENCE_SAVE_FAILED')),
       });
-      actions.open({
+      const params = {
         action: 'workload.template.edit',
         v3Module: 'workload',
         v3StoreParams: module,
@@ -469,8 +489,23 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
         detail,
         supportGpuSelect: true,
         ...callbacks,
-      });
+      };
+      const mainWindow = mainWindowRef.current;
+      if (preferMain && mainWindow) {
+        let close: (() => void) | undefined;
+        WujieReact.bus.$emit('openMainWorkloadEditor', params, (cancel: () => void) => {
+          close = cancel;
+        });
+        if (close) {
+          closeMainEditorRef.current = close;
+          bindRoot(mainWindow, 'consolev3', true);
+          return;
+        }
+      }
+      actions.open(params);
     } catch {
+      if (generation !== openGenerationRef.current) return;
+      closeMainEditorRef.current?.();
       finishSession();
       notify.error(t('CONFIG_REFERENCE_WORKLOAD_LOAD_ERROR'));
     }
@@ -566,7 +601,7 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
 
   useEffect(() => {
     const uninstallHost = installConfigReferenceNativeEdit(document, () => {
-      openEditorRef.current?.();
+      openEditorRef.current?.(true);
     });
     let bound = false;
     const bindIframe = () => {

@@ -71,6 +71,10 @@ test('按需动作实例关闭后释放桥接，新会话只在当前 Actions �
   assert.match(finishSession, /cleanup\(\)/);
   assert.match(finishSession, /setTimeout\(/);
   assert.match(finishSession, /!sessionRef.current && mainWindowRef.current/);
-  assert.doesNotMatch(openEditor, /bindRoot\(/);
+  assert.match(openEditor, /openMainWorkloadEditor/);
+  assert.match(openEditor, /if \(preferMain && mainWindow\)/);
+  assert.match(openEditor, /bindRoot\(mainWindow, 'consolev3', true\)/);
+  assert.match(openEditor, /actions.open\(params\)/);
+  assert.match(src, /closeMainEditorRef.current\?\.\(\)/);
   assert.doesNotMatch(src, /actionWindowRef/);
 });
