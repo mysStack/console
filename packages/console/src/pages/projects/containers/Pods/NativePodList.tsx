@@ -42,12 +42,9 @@ const statusLabels: Record<string, string> = {
   waiting: 'PENDING',
 };
 
-export default function NativePodList({ scope }: { scope: ProjectScope }) {
-  const { workspace, cluster, namespace } = scope;
-  const listPath = getProjectResourceHref(scope, 'pods');
-  const table = useRef<TableRef<FormattedPod>>();
-  const [yamlPod, setYamlPod] = useState<FormattedPod>();
-  const [pendingDelete, setPendingDelete] = useState<FormattedPod[]>([]);
+const NodeViewContext = React.createContext(false);
+
+function NodeViewProvider({ cluster, children }: React.PropsWithChildren<{ cluster: string }>) {
   const inheritsNodeView = hasPermission({ module: 'clusters', action: 'view' });
   const { data: clusterNodeView, isError: nodePermissionError } = useQuery(
     ['project-pod-node-view', cluster, globals.user.username],
@@ -61,6 +58,26 @@ export default function NativePodList({ scope }: { scope: ProjectScope }) {
     { enabled: !inheritsNodeView, retry: false },
   );
   const canViewNode = inheritsNodeView || (!nodePermissionError && clusterNodeView === true);
+  return <NodeViewContext.Provider value={canViewNode}>{children}</NodeViewContext.Provider>;
+}
+
+function PodNode({ cluster, pod }: { cluster: string; pod: FormattedPod }) {
+  const canViewNode = React.useContext(NodeViewContext);
+  if (!pod.node) return <>-</>;
+  const label = t('NODE_IP', { node: pod.node, ip: pod.nodeIp });
+  return canViewNode ? (
+    <Link to={`/clusters/${cluster}/nodes/${pod.node}`}>{label}</Link>
+  ) : (
+    <>{label}</>
+  );
+}
+
+export default function NativePodList({ scope }: { scope: ProjectScope }) {
+  const { workspace, cluster, namespace } = scope;
+  const listPath = getProjectResourceHref(scope, 'pods');
+  const table = useRef<TableRef<FormattedPod>>();
+  const [yamlPod, setYamlPod] = useState<FormattedPod>();
+  const [pendingDelete, setPendingDelete] = useState<FormattedPod[]>([]);
   const canSelect = (pod?: Partial<Pick<FormattedPod, 'namespace' | 'uid' | 'isFedManaged'>>) =>
     pod?.namespace === namespace &&
     typeof pod.uid === 'string' &&
@@ -172,15 +189,7 @@ export default function NativePodList({ scope }: { scope: ProjectScope }) {
       title: t('NODE'),
       width: '18%',
       canHide: true,
-      render: (_, pod) => {
-        if (!pod.node) return '-';
-        const node = t('NODE_IP', { node: pod.node, ip: pod.nodeIp });
-        return canViewNode ? (
-          <Link to={`/clusters/${cluster}/nodes/${pod.node}`}>{node}</Link>
-        ) : (
-          node
-        );
-      },
+      render: (_, pod) => <PodNode cluster={cluster} pod={pod} />,
     },
     {
       field: 'podIp',
@@ -220,25 +229,27 @@ export default function NativePodList({ scope }: { scope: ProjectScope }) {
         title={t('POD_PL')}
         description={t('POD_DESC')}
       />
-      <DataTable
-        ref={table}
-        rowKey="uid"
-        enableQueryString="replace"
-        tableName={`${workspace}.${cluster}.${namespace}.pods:table:list`}
-        columns={columns}
-        placeholder={t('SEARCH')}
-        url={podStore.getListUrl({ cluster, namespace })}
-        initialState={{ sortBy: [{ id: Constants.LIST_DEFAULT_ORDER.pods, desc: true }] }}
-        transformRequestParams={state => podStore.getFilterParams(transformRequestParams(state))}
-        format={item => podStore.formatPod(item as OriginalPod)}
-        watchOptions={{
-          enabled: true,
-          module: 'pods',
-          url: podStore.getWatchListUrl({ cluster, namespace }),
-        }}
-        disableRowSelect={pod => !canSelect(pod)}
-        batchActions={batchActions()}
-      />
+      <NodeViewProvider cluster={cluster}>
+        <DataTable
+          ref={table}
+          rowKey="uid"
+          enableQueryString="replace"
+          tableName={`${workspace}.${cluster}.${namespace}.pods:table:list`}
+          columns={columns}
+          placeholder={t('SEARCH')}
+          url={podStore.getListUrl({ cluster, namespace })}
+          initialState={{ sortBy: [{ id: Constants.LIST_DEFAULT_ORDER.pods, desc: true }] }}
+          transformRequestParams={state => podStore.getFilterParams(transformRequestParams(state))}
+          format={item => podStore.formatPod(item as OriginalPod)}
+          watchOptions={{
+            enabled: true,
+            module: 'pods',
+            url: podStore.getWatchListUrl({ cluster, namespace }),
+          }}
+          disableRowSelect={pod => !canSelect(pod)}
+          batchActions={batchActions()}
+        />
+      </NodeViewProvider>
       {yamlPod && (
         <EditYamlModal
           visible
