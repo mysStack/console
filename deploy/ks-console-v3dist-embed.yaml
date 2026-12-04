@@ -25,13 +25,13 @@ spec:
         purpose: v3dist-embed
         tier: frontend
       annotations:
-        mysstack.io/host-image: ghcr.io/mysstack/ks-console:deploy-release-4.1.5-20261120-20261120-115220-e2602ee1c588
+        mysstack.io/host-image: docker.io/mingys/ks-console@sha256:5eb8999e0275fed4ab3ed6d835ca363a7fef0f25b8cbb969e8e3bb8439cd2627
         mysstack.io/v3dist-ref: feature/v3dist-embed
-        mysstack.io/console-branch: feature/v3dist-embed
+        mysstack.io/console-branch: perf/4.1.5-project-pod-list
     spec:
       containers:
         - name: ks-console
-          image: ghcr.io/mysstack/ks-console:feature-v3dist-embed-20261124-163702-936c8941050a
+          image: docker.io/mingys/ks-console@sha256:5eb8999e0275fed4ab3ed6d835ca363a7fef0f25b8cbb969e8e3bb8439cd2627
           imagePullPolicy: Always
           env:
             - name: NATIVE_PROJECT_POD_PAGES
