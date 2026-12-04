@@ -1,0 +1,253 @@
+/*
+ * Please refer to the LICENSE file in the root directory of the project.
+ * https://github.com/kubesphere/console/blob/master/LICENSE
+ */
+
+import React, { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useMutation } from 'react-query';
+import { Banner, notify } from '@kubed/components';
+import {
+  Constants,
+  DataTable,
+  DeleteConfirmModal,
+  EditYamlModal,
+  Icon,
+  PodIndicator,
+  StatusReason,
+  formatTime,
+  hasPermission,
+  podStore,
+  request,
+  transformRequestParams,
+  useBatchActions,
+  useItemActions,
+  yaml,
+} from '@ks-console/shared';
+import type { Column, FormattedPod, OriginalPod, TableRef } from '@ks-console/shared';
+import { getProjectResourceHref, type ProjectScope } from '../Overview/nativeOverviewModel';
+
+const phaseLabels = {
+  Pending: 'PENDING',
+  Running: 'RUNNING',
+  Succeeded: 'COMPLETED',
+  Failed: 'FAILED',
+  Unknown: 'UNKNOWN',
+};
+const statusLabels: Record<string, string> = {
+  running: 'RUNNING',
+  completed: 'COMPLETED',
+  error: 'FAILED',
+  waiting: 'PENDING',
+};
+
+export default function NativePodList({ scope }: { scope: ProjectScope }) {
+  const { workspace, cluster, namespace } = scope;
+  const listPath = getProjectResourceHref(scope, 'pods');
+  const table = useRef<TableRef<FormattedPod>>();
+  const [yamlPod, setYamlPod] = useState<FormattedPod>();
+  const [pendingDelete, setPendingDelete] = useState<FormattedPod[]>([]);
+  const canViewNode = hasPermission({ cluster, module: 'nodes', action: 'view' });
+  const canSelect = (pod?: Record<string, unknown>) =>
+    pod?.namespace === namespace &&
+    typeof pod.uid === 'string' &&
+    pod.uid.length > 0 &&
+    !pod.isFedManaged;
+  const deletion = useMutation(
+    async (pods: FormattedPod[]) => {
+      const results = await Promise.allSettled(
+        pods.map(pod =>
+          request.delete(podStore.getPodDetailUrl({ cluster, namespace, name: pod.name }), {
+            data: { apiVersion: 'v1', kind: 'DeleteOptions', preconditions: { uid: pod.uid } },
+          }),
+        ),
+      );
+      return pods.filter((_, index) => results[index].status === 'rejected');
+    },
+    {
+      onSuccess: failed => {
+        setPendingDelete(failed);
+        table.current?.refetch();
+        if (!failed.length) notify.success(t('DELETED_SUCCESSFULLY'));
+      },
+    },
+  );
+
+  const itemActions = useItemActions<FormattedPod>({
+    authKey: 'pods',
+    params: scope,
+    actions: [
+      {
+        key: 'yaml',
+        action: 'view',
+        icon: <Icon name="eye" />,
+        text: t('VIEW_YAML'),
+        onClick: (_, pod) => setYamlPod(pod),
+      },
+      {
+        key: 'delete',
+        action: 'delete',
+        icon: <Icon name="trash" />,
+        text: t('DELETE'),
+        show: canSelect,
+        onClick: (_, pod) => setPendingDelete([pod]),
+      },
+    ],
+  });
+  const batchActions = useBatchActions({
+    authKey: 'pods',
+    params: scope,
+    actions: [
+      {
+        key: 'delete',
+        action: 'delete',
+        text: t('DELETE'),
+        props: { color: 'error' },
+        onClick: () =>
+          setPendingDelete((table.current?.getSelectedFlatRows() || []).filter(canSelect)),
+      },
+    ],
+  });
+
+  const columns: Column<FormattedPod>[] = [
+    {
+      field: 'name',
+      title: t('NAME'),
+      sortable: true,
+      searchable: true,
+      render: (_, pod) => {
+        const { type, status } = pod.podStatus;
+        const description =
+          type === 'running' || type === 'completed' ? (
+            t(statusLabels[type])
+          ) : (
+            <StatusReason type="pod" status={type} reason={status} data={pod} hasTip />
+          );
+        return (
+          <PodIndicator
+            module="pods"
+            cluster={cluster}
+            record={pod}
+            description={description}
+            nameLink={
+              <Link
+                to={listPath + '/' + encodeURIComponent(pod.name)}
+                state={{ podReferrer: listPath }}
+                onClick={() => {
+                  window.localStorage.setItem('pod-detail-referrer', listPath);
+                }}
+              >
+                {pod.name}
+              </Link>
+            }
+          />
+        );
+      },
+    },
+    {
+      field: 'status',
+      title: t('STATUS'),
+      canHide: true,
+      filterOptions: Object.entries(phaseLabels).map(([key, label]) => ({ key, label: t(label) })),
+      render: (_, pod) => t(statusLabels[pod.podStatus.type] || 'UNKNOWN'),
+    },
+    {
+      field: 'node',
+      title: t('NODE'),
+      width: '18%',
+      canHide: true,
+      render: (_, pod) => {
+        if (!pod.node) return '-';
+        const node = t('NODE_IP', { node: pod.node, ip: pod.nodeIp });
+        return canViewNode ? (
+          <Link to={`/clusters/${cluster}/nodes/${pod.node}`}>{node}</Link>
+        ) : (
+          node
+        );
+      },
+    },
+    {
+      field: 'podIp',
+      title: t('POD_IP_ADDRESS'),
+      canHide: true,
+      render: (_, pod) => pod.podIp || '-',
+    },
+    {
+      field: 'app',
+      title: t('APP'),
+      canHide: true,
+      searchable: true,
+      render: (_, pod) => pod.app || '-',
+    },
+    {
+      field: 'startTime',
+      title: t('UPDATE_TIME_TCAP'),
+      sortable: true,
+      canHide: true,
+      width: 150,
+      render: (_, pod) => (pod.startTime ? formatTime(pod.startTime) : '-'),
+    },
+    {
+      field: 'more',
+      title: '',
+      canHide: false,
+      width: 58,
+      render: (_, pod) => itemActions('', pod),
+    },
+  ];
+
+  return (
+    <section data-test="native-project-pod-list">
+      <Banner
+        className="mb12"
+        icon={<Icon name="pod" size={40} />}
+        title={t('POD_PL')}
+        description={t('POD_DESC')}
+      />
+      <DataTable
+        ref={table}
+        rowKey="uid"
+        tableName={`${workspace}.${cluster}.${namespace}.pods:table:list`}
+        columns={columns}
+        placeholder={t('SEARCH')}
+        url={podStore.getListUrl({ cluster, namespace })}
+        initialState={{ sortBy: [{ id: Constants.LIST_DEFAULT_ORDER.pods, desc: true }] }}
+        transformRequestParams={state => podStore.getFilterParams(transformRequestParams(state))}
+        format={item => podStore.formatPod(item as OriginalPod)}
+        watchOptions={{
+          enabled: true,
+          module: 'pods',
+          url: podStore.getWatchListUrl({ cluster, namespace }),
+        }}
+        disableRowSelect={pod => !canSelect(pod)}
+        batchActions={batchActions()}
+      />
+      {yamlPod && (
+        <EditYamlModal
+          visible
+          readOnly
+          yaml={yaml.getValue(yamlPod._originData)}
+          onCancel={() => setYamlPod(undefined)}
+        />
+      )}
+      {pendingDelete.length > 0 && (
+        <DeleteConfirmModal
+          visible
+          type="POD"
+          resource={pendingDelete.map(pod => pod.name)}
+          confirmLoading={deletion.isLoading}
+          onCancel={() => setPendingDelete([])}
+          onOk={() => {
+            if (
+              !deletion.isLoading &&
+              hasPermission({ cluster, project: namespace, module: 'pods', action: 'delete' }) &&
+              pendingDelete.every(canSelect)
+            ) {
+              deletion.mutate(pendingDelete);
+            }
+          }}
+        />
+      )}
+    </section>
+  );
+}

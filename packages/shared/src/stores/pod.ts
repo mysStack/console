@@ -250,8 +250,9 @@ export function usePodLogFollow({
 export function getFilterParams(params: Record<string, unknown>): Record<string, unknown> {
   const result = { ...params };
   if (result.app) {
-    result.labelSelector = result.labelSelector || '';
-    result.labelSelector += `app.kubernetes.io/name=${result.app}`;
+    result.labelSelector = [result.labelSelector, `app.kubernetes.io/name=${result.app}`]
+      .filter(Boolean)
+      .join(',');
     delete result.app;
   }
 

@@ -15,11 +15,13 @@ interface IProps {
   module: string;
   cluster: string;
   record: FormattedPod;
+  nameLink?: React.ReactNode;
+  description?: React.ReactNode;
 }
 const { ICON_TYPES }: { ICON_TYPES: Record<string, string> } = Constants;
 
 const PodIndicator = (props: IProps) => {
-  const { module, record, cluster } = props;
+  const { module, record, cluster, nameLink, description } = props;
   const { podStatus, name } = record;
 
   return (
@@ -32,12 +34,13 @@ const PodIndicator = (props: IProps) => {
       </AvatarIcon>
       <div>
         <Title>
-          <Link to={`/clusters/${cluster}/projects/${record.namespace}/${module}/${name}`}>
-            {name}
-          </Link>
+          {nameLink ?? (
+            <Link to={`/clusters/${cluster}/projects/${record.namespace}/${module}/${name}`}>
+              {name}
+            </Link>
+          )}
         </Title>
-        {/* // TODO: reason */}
-        <Desc>reason</Desc>
+        <Desc>{description ?? 'reason'}</Desc>
       </div>
     </Avatar>
   );
