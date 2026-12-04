@@ -9,6 +9,11 @@
     <link rel="icon" href="/assets/favicon.ico" type="image/x-icon" />
     <style>
       <%- include('../public/loading.css') %>
+      /* The standalone console compensates for a viewport scrollbar. Inside the
+         host, that calculation also subtracts the sidebar and page padding. */
+      :host(wujie-app[data-wujie-id="consolev3"]) html {
+        margin-right: 0;
+      }
     </style>
     <% if (manifest && manifest.css && manifest.css.length > 0) { %> <%
     manifest.css.forEach(function(item){ %>
