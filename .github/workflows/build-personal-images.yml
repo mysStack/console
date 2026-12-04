@@ -1,4 +1,4 @@
-name: Publish verified 30886 Embed layer to Docker Hub
+name: Publish verified V3 Embed image to its Docker Hub repository
 on:
   workflow_dispatch:
 permissions:
@@ -7,32 +7,28 @@ jobs:
   copy:
     runs-on: ubuntu-latest
     env:
-      SOURCE: docker.io/mingys/ks-console@sha256:58c9ec42bdd413b213831c1126ff3b2485b1f7b4edef5b65ce88a050cca319e8
-      TARGET: docker.io/mingys/ks-console:embed-monitor-4fa9b17595a6-r1
+      DIGEST: sha256:940bb27d8842cfb9f7dd8eb82bed2240151b6f15adcc120de5030de612fe7e66
+      SOURCE: docker.io/mingys/ks-console
+      TARGET: docker.io/mingys/ks-console-embed:monitor-4fa9b17595a6-r1
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
       - uses: docker/login-action@v3
         with:
           registry: docker.io
           username: mingys
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - name: 重新压缩已确认传输失败的一层并校验原始内容
+      - name: 复制并验证 V3 专用镜像
         run: |
           set -euo pipefail
           if ! command -v skopeo >/dev/null; then
             sudo apt-get update -qq
             sudo apt-get install -y skopeo
           fi
-          skopeo copy --preserve-digests "docker://$SOURCE" "oci:$RUNNER_TEMP/oci:embed"
-          python3 scripts/repack-30886-embed.py "$RUNNER_TEMP/oci"
           if skopeo inspect --raw "docker://$TARGET" > "$RUNNER_TEMP/current" 2>"$RUNNER_TEMP/lookup-error"; then
-            cmp "$RUNNER_TEMP/current" "$RUNNER_TEMP/oci/verified-manifest"
+            test "sha256:$(sha256sum "$RUNNER_TEMP/current" | cut -d' ' -f1)" = "$DIGEST"
           else
-            grep -Eqi "manifest unknown|name unknown|404" "$RUNNER_TEMP/lookup-error"
-            skopeo copy --preserve-digests --retry-times 3 "oci:$RUNNER_TEMP/oci:embed" "docker://$TARGET"
+            grep -Eqi "manifest unknown|name unknown|404|repository does not exist" "$RUNNER_TEMP/lookup-error"
+            skopeo copy --preserve-digests --retry-times 3 "docker://$SOURCE@$DIGEST" "docker://$TARGET"
           fi
           skopeo inspect --raw "docker://$TARGET" > "$RUNNER_TEMP/published"
-          cmp "$RUNNER_TEMP/published" "$RUNNER_TEMP/oci/verified-manifest"
-          sha256sum "$RUNNER_TEMP/published"
+          test "sha256:$(sha256sum "$RUNNER_TEMP/published" | cut -d' ' -f1)" = "$DIGEST"
+          echo "$TARGET@$DIGEST" >> "$GITHUB_STEP_SUMMARY"
