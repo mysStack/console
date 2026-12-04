@@ -264,6 +264,7 @@ const renderView = async ctx => {
         installedExtensions,
         config: {
           ...clientConfig,
+          nativeProjectPodPages: process.env.NATIVE_PROJECT_POD_PAGES === 'true',
           supportGpuType: [...clientConfig.supportGpuType],
         },
       },

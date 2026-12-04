@@ -3,6 +3,8 @@
  * https://github.com/kubesphere/console/blob/master/LICENSE
  */
 
+import { nativeProjectPageEnabled } from '../../../nativeProjectPage';
+
 interface PodScope {
   workspace?: string;
   cluster?: string;
@@ -11,12 +13,7 @@ interface PodScope {
 }
 
 export function getNativePodDetailMode(storage?: Pick<Storage, 'getItem'>): boolean {
-  try {
-    const store = storage || (typeof window !== 'undefined' ? window.sessionStorage : undefined);
-    return store?.getItem('ks-console-native-pod-detail-test') === '1';
-  } catch {
-    return false;
-  }
+  return nativeProjectPageEnabled('pod-detail', storage);
 }
 
 export function getPodDetailPaths({ workspace, cluster, namespace, podName }: PodScope) {

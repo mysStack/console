@@ -16,7 +16,7 @@ function Overview(): JSX.Element {
   const { cluster, namespace, workspace } = useParams<'workspace' | 'namespace' | 'cluster'>();
   const url = `//${window.location.host}/consolev3/${workspace}/clusters/${cluster}/projects/${namespace}/overview`;
 
-  if (getNativeOverviewMode(window.sessionStorage)) {
+  if (getNativeOverviewMode()) {
     return (
       <Suspense fallback={<Loading className="page-loading" />}>
         <NativeProjectOverview />

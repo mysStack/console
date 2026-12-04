@@ -8,22 +8,15 @@ import { Loading } from '@kubed/components';
 import { useParams } from 'react-router-dom';
 import ConsoleV3ResourceList from '../../../../components/ConsoleV3ResourceList';
 import { useCacheStore as useStore } from '@ks-console/shared';
+import { nativeProjectPageEnabled } from '../../nativeProjectPage';
 
 const NativePodList = React.lazy(() => import('./NativePodList'));
-
-function nativePodListEnabled() {
-  try {
-    return window.sessionStorage.getItem('ks-console-native-pod-list-test') === '1';
-  } catch {
-    return false;
-  }
-}
 
 function Pods(): JSX.Element {
   const [wujieUrlPrefix] = useStore<string>('wujieUrlPrefix');
 
   const { workspace, cluster, namespace } = useParams<'workspace' | 'cluster' | 'namespace'>();
-  if (workspace && cluster && namespace && nativePodListEnabled()) {
+  if (workspace && cluster && namespace && nativeProjectPageEnabled('pod-list')) {
     return (
       <Suspense fallback={<Loading className="page-loading" />}>
         <NativePodList

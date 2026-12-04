@@ -1,11 +1,7 @@
-export const NATIVE_OVERVIEW_TEST_KEY = 'ks-console-native-overview-test';
+import { nativeProjectPageEnabled } from '../../nativeProjectPage';
 
-export function getNativeOverviewMode(storage: Pick<Storage, 'getItem'>): boolean {
-  try {
-    return storage.getItem(NATIVE_OVERVIEW_TEST_KEY) === '1';
-  } catch {
-    return false;
-  }
+export function getNativeOverviewMode(storage?: Pick<Storage, 'getItem'>): boolean {
+  return nativeProjectPageEnabled('overview', storage);
 }
 
 export interface ProjectScope {

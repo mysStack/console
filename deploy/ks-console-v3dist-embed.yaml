@@ -34,6 +34,8 @@ spec:
           image: ghcr.io/mysstack/ks-console:feature-v3dist-embed-20261124-163702-936c8941050a
           imagePullPolicy: Always
           env:
+            - name: NATIVE_PROJECT_POD_PAGES
+              value: 'true'
             - name: V3DIST_UPSTREAM
               value: http://ks-console-embed.kubesphere-system.svc
           ports:
