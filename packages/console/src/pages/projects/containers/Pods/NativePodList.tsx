@@ -5,7 +5,7 @@
 
 import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useMutation } from 'react-query';
+import { useMutation, useQuery } from 'react-query';
 import { Banner, notify } from '@kubed/components';
 import {
   Constants,
@@ -15,6 +15,7 @@ import {
   Icon,
   PodIndicator,
   StatusReason,
+  apis,
   formatTime,
   hasPermission,
   podStore,
@@ -47,7 +48,19 @@ export default function NativePodList({ scope }: { scope: ProjectScope }) {
   const table = useRef<TableRef<FormattedPod>>();
   const [yamlPod, setYamlPod] = useState<FormattedPod>();
   const [pendingDelete, setPendingDelete] = useState<FormattedPod[]>([]);
-  const canViewNode = hasPermission({ cluster, module: 'nodes', action: 'view' });
+  const inheritsNodeView = hasPermission({ module: 'clusters', action: 'view' });
+  const { data: clusterNodeView, isError: nodePermissionError } = useQuery(
+    ['project-pod-node-view', cluster, globals.user.username],
+    async () => {
+      await apis.fetchRules(
+        { cluster, name: globals.user.username },
+        { headers: { 'x-ignore-error-notify': 'true' } },
+      );
+      return hasPermission({ cluster, module: 'nodes', action: 'view' });
+    },
+    { enabled: !inheritsNodeView, retry: false },
+  );
+  const canViewNode = inheritsNodeView || (!nodePermissionError && clusterNodeView === true);
   const canSelect = (pod?: Partial<Pick<FormattedPod, 'namespace' | 'uid' | 'isFedManaged'>>) =>
     pod?.namespace === namespace &&
     typeof pod.uid === 'string' &&

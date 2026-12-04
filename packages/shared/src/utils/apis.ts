@@ -4,6 +4,7 @@
  */
 
 import { get, set, uniq, isArray } from 'lodash';
+import type { AxiosRequestConfig } from 'axios';
 import request from './request';
 import { getActions } from './nav';
 import { PathParams } from '../types';
@@ -30,7 +31,10 @@ export const getUserModule = ({ cluster, workspace, namespace, devops }: PathPar
 
 type Rules = Record<string, any>;
 
-export const fetchRules = async (params: PathParams): Promise<Rules> => {
+export const fetchRules = async (
+  params: PathParams,
+  config?: AxiosRequestConfig,
+): Promise<Rules> => {
   let module = 'globalroles';
   let urlParams = '';
   if (params.namespace || params.devops) {
@@ -49,7 +53,7 @@ export const fetchRules = async (params: PathParams): Promise<Rules> => {
   const roletemplatesUrl = `/${
     params.cluster ? `clusters/${params.cluster}/` : ''
   }kapis/iam.kubesphere.io/v1beta1/users/${globals.user?.username}/roletemplates?${urlParams}`;
-  const resRoleTemplates = await request.get<any, any>(roletemplatesUrl);
+  const resRoleTemplates = await request.get<any, any>(roletemplatesUrl, config);
   const roletemplatesList: Record<string, any>[] = get(resRoleTemplates, 'items', []);
 
   let rules: Rules = {};
