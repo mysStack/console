@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { nativeProjectPageEnabled } from './nativeProjectPage';
 
-test('project page defaults follow the host and individual session overrides', t => {
+test('the host enables only pod pages by default and keeps explicit session overrides', t => {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'window');
   t.after(() => {
     if (previous) Object.defineProperty(globalThis, 'window', previous);
@@ -19,9 +19,10 @@ test('project page defaults follow the host and individual session overrides', t
       },
     });
     for (const page of ['overview', 'pod-list', 'pod-detail'] as const) {
-      assert.equal(nativeProjectPageEnabled(page), enabled);
+      const expectedDefault = enabled && page !== 'overview';
+      assert.equal(nativeProjectPageEnabled(page), expectedDefault);
       for (const [value, expected] of [
-        [null, enabled],
+        [null, expectedDefault],
         ['1', true],
         ['0', false],
       ] as const) {
