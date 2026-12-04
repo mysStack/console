@@ -109,6 +109,15 @@ test('环境变量页展示要从有容器卡片的 iframe 根取，不能停在
   );
 });
 
+test('V3 原生环境变量卡片已展示配置引用时不再注入宿主汇总', () => {
+  const legacy = fakeEnvTabDocument([{ name: 'example' }]);
+  const native = {
+    querySelector: (selector: string) =>
+      selector === '[data-test="native-config-reference-env"]' ? {} : null,
+  } as unknown as Document;
+  assert.equal(resolveConfigReferenceEnvRoot([legacy, native]), undefined);
+});
+
 test('注入根优先选已经出现批量引用锚点的 document', () => {
   const empty = {
     querySelector: () => null,

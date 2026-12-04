@@ -121,6 +121,11 @@ export function resolveConfigReferenceFormRoot(
 export function resolveConfigReferenceEnvRoot(
   roots: ConfigReferenceDomRoot[],
 ): ConfigReferenceDomRoot | undefined {
+  // New Embed versions render envFrom inside their own container card. Keep
+  // the DOM bridge as a compatibility fallback for older embedded pages.
+  if (roots.some(root => root.querySelector('[data-test="native-config-reference-env"]'))) {
+    return undefined;
+  }
   return roots.find(root => findConfigReferenceEnvSections(root).length > 0);
 }
 
