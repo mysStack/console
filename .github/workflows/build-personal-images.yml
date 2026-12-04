@@ -1,100 +1,37 @@
-name: Build Personal Console Image
-
+name: Copy verified 30886 Embed image to Docker Hub
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
-    inputs:
-      source_ref:
-        description: 可选的分支、标签或 commit SHA；未填写时使用 Actions 当前选择的分支
-        required: false
-        type: string
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
-  test:
-    name: Unit tests
+  copy:
     runs-on: ubuntu-latest
+    env:
+      IMAGE_DIGEST: sha256:6d9b26ca51f57a4ba8611c2011f652e163dac70169a8a3fe950d0d0073c26b43
+      SOURCE: ghcr.io/mysstack/ks-console-embed
+      TARGET: docker.io/mingys/ks-console:embed-monitor-4fa9b17595a6
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.source_ref || github.ref }}
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: yarn
-
-      # Plain `yarn install`, matching the other workflows in this repo.
-      - name: Install dependencies
-        run: yarn install
-
-      - name: Run unit tests
-        run: yarn test
-
-      - name: Run server regressions
-        run: node --test scripts/precompress-console-assets.test.js server/components/boot.br-quality.test.js server/libs/v3distEmbed.test.js server/middlewares/proxyCompression.test.js server/proxy.keepalive.test.js server/routes.pstatic.test.js server/routes.springcloud.test.js server/controllers/view.bootstrap.test.js server/controllers/session.test.js server/routes.compat.test.js server/services/extension.test.js
-
-  build:
-    name: Build and publish ks-console
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.source_ref || github.ref }}
-
-      - name: Generate image tag
-        id: image_tag
-        run: |
-          # 每个镜像 tag 都包含检出的分支（或标签）、上海时间和 commit。
-          # Docker tag 不能包含 '/'，因此先规范化分支或标签名称。
-          source_ref='${{ inputs.source_ref || github.ref_name }}'
-          source_ref="$(git symbolic-ref --short HEAD 2>/dev/null || printf '%s' "$source_ref")"
-          ref_tag="$(printf '%s' "$source_ref" | tr '/_' '--' | tr -cs '[:alnum:].-' '-' | sed 's/^-*//; s/-*$//')"
-          timestamp="$(TZ=Asia/Shanghai date +%Y%m%d-%H%M%S)"
-          commit_id="$(git rev-parse --short=12 HEAD)"
-          value="${ref_tag}-${timestamp}-${commit_id}"
-          echo "value=${value}" >> "$GITHUB_OUTPUT"
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-        with:
-          platforms: all
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Prepare console output
-        run: make container-cross
-
-      - name: Log in to Docker Hub
+      - name: 登录发布仓库
         uses: docker/login-action@v3
         with:
+          registry: docker.io
           username: mingys
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build and publish ks-console
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: build/Dockerfile.dapper
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: |
-            docker.io/mingys/ks-console:${{ steps.image_tag.outputs.value }}
-            ghcr.io/mysstack/ks-console:${{ steps.image_tag.outputs.value }}
+      - name: 按原始摘要复制并核对镜像
+        run: |
+          set -euo pipefail
+          if ! command -v skopeo >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y skopeo
+          fi
+          if skopeo inspect --raw "docker://$TARGET" > "$RUNNER_TEMP/current-manifest" 2>"$RUNNER_TEMP/lookup-error"; then
+            test "sha256:$(sha256sum "$RUNNER_TEMP/current-manifest" | cut -d' ' -f1)" = "$IMAGE_DIGEST"
+          else
+            grep -Eqi "manifest unknown|name unknown|404" "$RUNNER_TEMP/lookup-error"
+            skopeo copy --all --preserve-digests --retry-times 3 "docker://$SOURCE@$IMAGE_DIGEST" "docker://$TARGET"
+          fi
+          skopeo inspect --raw "docker://$TARGET" > "$RUNNER_TEMP/published-manifest"
+          test "sha256:$(sha256sum "$RUNNER_TEMP/published-manifest" | cut -d' ' -f1)" = "$IMAGE_DIGEST"
+          echo "$TARGET@$IMAGE_DIGEST" >> "$GITHUB_STEP_SUMMARY"
