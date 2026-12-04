@@ -318,10 +318,14 @@ function DataTableComponent<
 
   useEffect(() => {
     setStorageState(JSON.stringify(debouncedState));
-    if (enableQueryString) {
+    if (enableQueryString === true) {
       genQueryString(debouncedState);
     }
-  }, [setStorageState, debouncedState]);
+  }, [setStorageState, debouncedState, enableQueryString]);
+
+  useEffect(() => {
+    if (enableQueryString === 'replace') genQueryString(state, true);
+  }, [state, enableQueryString]);
 
   useEffect(() => {
     onPageChange?.(state.pageIndex, state.pageSize);

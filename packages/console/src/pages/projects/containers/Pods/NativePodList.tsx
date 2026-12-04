@@ -48,7 +48,7 @@ export default function NativePodList({ scope }: { scope: ProjectScope }) {
   const [yamlPod, setYamlPod] = useState<FormattedPod>();
   const [pendingDelete, setPendingDelete] = useState<FormattedPod[]>([]);
   const canViewNode = hasPermission({ cluster, module: 'nodes', action: 'view' });
-  const canSelect = (pod?: Record<string, unknown>) =>
+  const canSelect = (pod?: Partial<Pick<FormattedPod, 'namespace' | 'uid' | 'isFedManaged'>>) =>
     pod?.namespace === namespace &&
     typeof pod.uid === 'string' &&
     pod.uid.length > 0 &&
@@ -134,7 +134,10 @@ export default function NativePodList({ scope }: { scope: ProjectScope }) {
                 to={listPath + '/' + encodeURIComponent(pod.name)}
                 state={{ podReferrer: listPath }}
                 onClick={() => {
-                  window.localStorage.setItem('pod-detail-referrer', listPath);
+                  window.localStorage.setItem(
+                    'pod-detail-referrer',
+                    listPath + window.location.search,
+                  );
                 }}
               >
                 {pod.name}
@@ -207,6 +210,7 @@ export default function NativePodList({ scope }: { scope: ProjectScope }) {
       <DataTable
         ref={table}
         rowKey="uid"
+        enableQueryString="replace"
         tableName={`${workspace}.${cluster}.${namespace}.pods:table:list`}
         columns={columns}
         placeholder={t('SEARCH')}

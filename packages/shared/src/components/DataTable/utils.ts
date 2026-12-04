@@ -126,8 +126,10 @@ export const getInitialState = (tableName: string, initState: Record<string, any
   };
 };
 
-export const genQueryString = (tableState: TableState) => {
+export const genQueryString = (tableState: TableState, replace = false) => {
   const { pageIndex, pageSize, filters, sortBy } = tableState;
+  const url = new URL(window.location.href);
+  if (replace) url.search = '';
 
   if (
     pageIndex ||
@@ -136,8 +138,6 @@ export const genQueryString = (tableState: TableState) => {
     sortBy[0]?.id !== 'createTime' ||
     !sortBy[0]?.desc
   ) {
-    // @ts-ignore
-    const url = new URL(window.location);
     url.searchParams.set('page', `${pageIndex + 1}`);
     url.searchParams.set('pageSize', `${pageSize}`);
     if (filters.length) {
@@ -151,10 +151,15 @@ export const genQueryString = (tableState: TableState) => {
         url.searchParams.set('desc', `${sort.desc}`);
       });
     }
-
-    window.history.pushState({}, '', url);
   } else {
-    const { origin, pathname } = window.location;
-    window.history.pushState({}, '', `${origin}${pathname}`);
+    url.search = '';
+    if (!replace) url.hash = '';
+  }
+
+  if (replace) {
+    if (url.href !== window.location.href)
+      window.history.replaceState(window.history.state, '', url);
+  } else {
+    window.history.pushState({}, '', url);
   }
 };

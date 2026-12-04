@@ -110,7 +110,7 @@ export interface TableProps<
   toolbarRight?: ReactNode;
   parameters?: Record<string, any>;
   transformRequestParams?: TransformParamsFn;
-  enableQueryString?: boolean;
+  enableQueryString?: boolean | 'replace';
   watchOptions?: Pick<
     UseWebSocketOptions<Record<string, any>, T>,
     'enabled' | 'url' | 'module' | 'isFederated' | 'format' | 'onAddedOrDeleted'
