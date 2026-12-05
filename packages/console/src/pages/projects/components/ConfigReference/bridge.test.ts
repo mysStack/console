@@ -11,6 +11,8 @@ import {
   findConfigReferenceEnvSections,
   findConfigReferenceContainerName,
   findConfigReferenceMountParent,
+  findNativeEnvFromEditor,
+  createNativeEnvFromVisibility,
   getConfigReferenceNativeEditRoots,
   getConfigReferenceWujieAppWindow,
   resolveConfigReferenceFormRoot,
@@ -604,4 +606,66 @@ test('a detached Wujie root cannot prevent rebinding or cleaning up live roots',
   } as unknown as Document;
   const uninstall = installConfigReferenceNativeEdit(detachedAfterBinding, () => {});
   assert.doesNotThrow(uninstall);
+});
+
+function fakeEnvFromForm(matches = true, originalDisplay = '') {
+  let display = originalDisplay;
+  let priority = originalDisplay ? 'important' : '';
+  const item = {
+    classList: { contains: (name: string) => name === 'form-item' },
+    querySelector: (selector: string) =>
+      matches && selector === '[data-test="env-from-prefix"]' ? {} : null,
+    style: {
+      getPropertyValue: () => display,
+      getPropertyPriority: () => priority,
+      setProperty: (_name: string, value: string, nextPriority: string) => {
+        display = value;
+        priority = nextPriority;
+      },
+      removeProperty: () => {
+        display = '';
+        priority = '';
+      },
+    },
+  } as unknown as HTMLElement;
+  const action = {
+    closest: (selector: string) =>
+      selector === '.form-item'
+        ? {
+            parentElement: {
+              classList: { contains: (name: string) => name === 'form-group-content' },
+            },
+            nextElementSibling: item,
+          }
+        : null,
+  } as unknown as HTMLButtonElement;
+  return { action, item, display: () => display, priority: () => priority };
+}
+
+test('single reference editor targets only the adjacent native envFrom Form.Item', () => {
+  const expected = fakeEnvFromForm();
+  assert.equal(findNativeEnvFromEditor(expected.action), expected.item);
+  assert.equal(findNativeEnvFromEditor(fakeEnvFromForm(false).action), undefined);
+  assert.equal(findNativeEnvFromEditor(undefined), undefined);
+});
+
+test('managed edit hides bound native references, restores on switch, fallback and cleanup', () => {
+  const first = fakeEnvFromForm(true, 'block');
+  const second = fakeEnvFromForm();
+  const sync = createNativeEnvFromVisibility();
+  sync(first.action, false);
+  assert.equal(first.display(), 'block');
+  sync(first.action, true);
+  sync(first.action, true);
+  assert.equal(first.display(), 'none');
+  assert.equal(first.priority(), 'important');
+  sync(second.action, true);
+  assert.equal(first.display(), 'block');
+  assert.equal(first.priority(), 'important');
+  assert.equal(second.display(), 'none');
+  sync(second.action, false);
+  assert.equal(second.display(), '');
+  sync(second.action, true);
+  sync();
+  assert.equal(second.display(), '');
 });

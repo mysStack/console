@@ -223,6 +223,50 @@ export function findConfigReferenceMountParent(
 }
 
 /**
+ * The embedded container Environments group has adjacent Form.Items for
+ * explicit env and envFrom. Only the latter can be replaced by the managed
+ * reference editor. Use the existing V3 prefix control as a semantic anchor
+ * rather than CSS-module hashes or translated headings.
+ */
+export function findNativeEnvFromEditor(
+  action: HTMLButtonElement | undefined,
+): HTMLElement | undefined {
+  const envItem = action?.closest<HTMLElement>('.form-item');
+  const group = envItem?.parentElement;
+  const referenceItem = envItem?.nextElementSibling as HTMLElement | null | undefined;
+  if (
+    !group?.classList.contains('form-group-content') ||
+    !referenceItem?.classList.contains('form-item') ||
+    !referenceItem.querySelector('[data-test="env-from-prefix"]') ||
+    referenceItem.querySelector(CONFIG_REFERENCE_ENVIRONMENT_ACTION_SELECTOR)
+  ) {
+    return undefined;
+  }
+  return referenceItem;
+}
+
+/** Keep the native Form.Item mounted so the embedded form retains its value. */
+export function createNativeEnvFromVisibility() {
+  let current: HTMLElement | undefined;
+  let restore: (() => void) | undefined;
+  return (action?: HTMLButtonElement, managed = false) => {
+    const next = managed ? findNativeEnvFromEditor(action) : undefined;
+    if (next === current) return;
+    restore?.();
+    current = next;
+    restore = undefined;
+    if (!next) return;
+    const display = next.style.getPropertyValue('display');
+    const priority = next.style.getPropertyPriority('display');
+    next.style.setProperty('display', 'none', 'important');
+    restore = () => {
+      if (display) next.style.setProperty('display', display, priority);
+      else next.style.removeProperty('display');
+    };
+  };
+}
+
+/**
  * Documents we have already warned about. The mount hook runs on every DOM
  * mutation, so an un-guarded warning would flood the console while no container
  * dialog is open.

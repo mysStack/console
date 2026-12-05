@@ -11,6 +11,7 @@ export { getConfigReferencePath } from './path';
 export type { ConfigReferencePathParams, ConfigReferenceWorkloadModule } from './path';
 import {
   CONFIG_REFERENCE_ENTRY_SELECTOR,
+  createNativeEnvFromVisibility,
   resolveConfigReferenceEventTarget,
   ConfigReferenceDomRoot,
   findConfigReferenceAction,
@@ -64,6 +65,7 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
   const [manualEnvNames, setManualEnvNames] = useState<string[]>([]);
   const envScopeRef = useRef<HTMLElement | undefined>();
   const inputHandlerRef = useRef<(() => void) | undefined>();
+  const nativeEnvFromVisibilityRef = useRef(createNativeEnvFromVisibility());
 
   const closeInline = useCallback(() => {
     const host = inlineHostRef.current;
@@ -93,6 +95,7 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
     domRootRef.current = undefined;
     inputHandlerRef.current = undefined;
     closeInline();
+    nativeEnvFromVisibilityRef.current();
     summaryHostRef.current?.parentNode?.removeChild(summaryHostRef.current);
     summaryHostRef.current = null;
     setSummaryHost(null);
@@ -166,6 +169,17 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
         containerIntent = undefined;
         setActiveContainerName(current);
         setDraftVersion(value => value + 1);
+      };
+      const syncNativeEnvFromVisibility = (action: HTMLButtonElement | undefined) => {
+        nativeEnvFromVisibilityRef.current(
+          action,
+          Boolean(
+            editing &&
+              sessionRef.current &&
+              editingContainer &&
+              action?.parentElement?.querySelector(CONFIG_REFERENCE_ENTRY_SELECTOR),
+          ),
+        );
       };
       const applyEntry = () => {
         root = resolveConfigReferenceFormRoot(collectRoots()) || appWindow.document;
@@ -288,6 +302,11 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
           inlineHostRef.current = host;
           setInlineHost(host);
         });
+        // A managed container has exactly one writable envFrom source. Keep
+        // the native form bound but hide the duplicate list even when the
+        // enhanced panel is closed (its staged draft may differ from V3).
+        // Standalone/create/unmanaged forms still use the native editor.
+        syncNativeEnvFromVisibility(action);
       };
 
       let refreshIntercepts = () => {};
@@ -392,9 +411,11 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
       // in step with unsaved edits.
       const handleInput = () => {
         trackContainer();
-        if (findConfigReferenceAction(root)) {
+        const action = findConfigReferenceAction(root);
+        if (action) {
           setActiveContainerName(findConfigReferenceContainerName(root));
         }
+        syncNativeEnvFromVisibility(action);
         const next = readManualEnvNames(envScopeRef.current) || [];
         setManualEnvNames(previous =>
           previous.length === next.length && previous.every((envName, i) => envName === next[i])
