@@ -7,9 +7,9 @@ jobs:
   copy:
     runs-on: ubuntu-latest
     env:
-      DIGEST: sha256:0ffddc82ac67770d153945d1963ac78888bd824960fec050837ed1bb0fb737f4
+      DIGEST: sha256:f9846da4939e5ead8218a1da49e541e85f7f1af15316a300884011dc56bb9fc4
       SOURCE: ghcr.io/mysstack/ks-console-embed
-      TARGET: docker.io/mingys/ks-console-embed:native-env-f6422e32a750
+      TARGET: docker.io/mingys/ks-console-embed:static-gzip-9c6ac6c72972
     steps:
       - uses: docker/login-action@v3
         with:
