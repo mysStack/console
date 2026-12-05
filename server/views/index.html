@@ -28,7 +28,9 @@
     <script type="text/javascript">
       window.globals = JSON.parse(decodeURIComponent(`<%- globals %>`));
     </script>
-    <% if (isDev) { %> <%- include('./components/dev_scripts.html') %> <% } else { %> <%-
+    <% if (!isDev && extPreload) { %>
+    <link rel="preload" as="script" href="<%= extPreload %>" />
+    <% } %> <% if (isDev) { %> <%- include('./components/dev_scripts.html') %> <% } else { %> <%-
     include('./components/prod_scripts.html') %> <% } %>
   </body>
 </html>

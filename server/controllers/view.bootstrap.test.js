@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
+const { extensionAssetHints, extensionModulePath } = require('../libs/extensionAssetHints');
 
 const user = {
   username: 'fixture-user',
@@ -9,7 +10,14 @@ const user = {
 const config = { multicluster: true, ksVersion: 'v4.1.5', metrics_server: true };
 const theme = { title: 'Fixture brand', logo: '/theme/logo.svg', favicon: '/theme/icon.svg' };
 const client = { title: 'Console', supportGpuType: ['fixture-gpu'] };
-const extensions = [{ name: 'fixture-extension', styleLink: '/fixture.css' }];
+const extensions = [
+  {
+    name: 'fixture-extension',
+    styleLink: '/fixture.css',
+    link: '/dist/fixture/index.js',
+    resourceVersion: '1',
+  },
+];
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const deferred = () => {
   let resolve, reject;
@@ -306,4 +314,27 @@ test('login confirmation uses the same entry and preserves the existing user boo
     username: 'fixture',
     email: 'fixture@example.test',
   });
+});
+
+test('authenticated index preloads only the learned installed bundle without altering bootstrap globals', async () => {
+  const { view } = loadView();
+  const first = context();
+  await view.renderView(first);
+  const url = extensionModulePath(extensions[0]);
+  extensionAssetHints.observe(url, {
+    status: 200,
+    contentType: 'application/javascript',
+    contentLength: 800000,
+  });
+  const second = context();
+  await view.renderView(second);
+  assert.equal(second.rendered[0].data.extPreload, url);
+  assert.deepEqual(
+    JSON.parse(decodeURIComponent(second.rendered[0].data.globals)).installedExtensions,
+    extensions,
+  );
+  const { view: anonymousView } = loadView({ getCurrentUser: async () => null });
+  const anonymous = context();
+  await anonymousView.renderView(anonymous);
+  assert.equal(anonymous.rendered[0].data.extPreload, undefined);
 });

@@ -3,8 +3,10 @@ const http = require('node:http');
 const test = require('node:test');
 const zlib = require('node:zlib');
 const Koa = require('koa');
+const { extensionAssetHints, extensionModulePath } = require('./libs/extensionAssetHints');
 
 const body = Buffer.from('window.extension = "static fixture";\n'.repeat(2000));
+const largeBody = Buffer.from('window.extension = "large fixture";\n'.repeat(24000));
 
 function loadRoutes(target) {
   const saved = new Map();
@@ -95,7 +97,8 @@ test('pstatic proxy compresses extension scripts without changing upstream HTTP 
       res.setHeader('Content-Length', 4000);
       return res.end(body.subarray(0, 4000));
     }
-    const output = req.url.includes('encoded') ? zlib.gzipSync(body) : body;
+    const raw = req.url.includes('/large-plugin/') ? largeBody : body;
+    const output = req.url.includes('encoded') ? zlib.gzipSync(raw) : raw;
     if (req.url.includes('encoded')) res.setHeader('Content-Encoding', 'gzip');
     res.setHeader('Content-Length', output.length);
     res.end(output);
@@ -130,6 +133,24 @@ test('pstatic proxy compresses extension scripts without changing upstream HTTP 
       assert.deepEqual(zlib.gunzipSync(r.body), body);
       assert.ok(r.body.length < body.length / 2);
       assert.equal(urls[0], '/dist/plugin/index.js?resourceVersion=17');
+    },
+  );
+
+  await t.test(
+    'learns the original size through the actual pstatic proxy without caching content',
+    async () => {
+      const extension = { link: '/dist/large-plugin/index.js', resourceVersion: '17' };
+      const url = extensionModulePath(extension);
+      assert.equal(extensionAssetHints.select([extension]), undefined);
+      const r = await get(port, url, { 'Accept-Encoding': 'gzip' });
+      assert.equal(r.status, 200);
+      assert.deepEqual(zlib.gunzipSync(r.body), largeBody);
+      assert.equal(r.headers['cache-control'], 'public, max-age=300');
+      assert.equal(extensionAssetHints.select([extension]), url);
+      assert.equal(
+        extensionAssetHints.select([{ ...extension, resourceVersion: '18' }]),
+        undefined,
+      );
     },
   );
 

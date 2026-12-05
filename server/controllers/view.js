@@ -15,6 +15,7 @@ const {
 } = require('../services/session');
 
 const { getInstalledExtensions } = require('../services/extension');
+const { extensionAssetHints } = require('../libs/extensionAssetHints');
 
 const {
   getServerConfig,
@@ -46,6 +47,10 @@ const renderIndex = async (ctx, params, themePromise = getTheme(ctx)) => {
   const extStyles = params?.installedExtensions
     ?.filter(item => !!item.styleLink)
     .map(ext => ext.styleLink);
+  const extPreload =
+    !global.MODE_DEV && params?.user?.username
+      ? extensionAssetHints.select(params.installedExtensions)
+      : undefined;
 
   await ctx.render('index', {
     manifest,
@@ -55,6 +60,7 @@ const renderIndex = async (ctx, params, themePromise = getTheme(ctx)) => {
     favicon,
     background,
     extStyles,
+    extPreload,
     hostname: ctx.hostname,
     importMap: JSON.stringify(importMap),
     globals: encodeURIComponent(
