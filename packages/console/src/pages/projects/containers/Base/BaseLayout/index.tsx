@@ -16,7 +16,6 @@ import {
   clusterStore,
   getConsoleV3UrlPrefix,
   projectStore,
-  projectScopeBootstrap,
 } from '@ks-console/shared';
 
 const { fetchDetail: fetchProjectDetail } = projectStore;
@@ -32,53 +31,28 @@ function BaseLayout(): JSX.Element {
   wujieUrlPrefixRef.current = wujieUrlPrefix;
   const [, setProject] = useStore<any>('project');
   const [, setCluster] = useStore<ClusterDetail>('cluster');
-  const scope = {
-    userName,
-    cluster: cluster || '',
-    namespace: namespace || '',
-    workspace: workspace || '',
-  };
   const [projectResult, clusterResult, workspaceRuleResult] = useQueries([
     {
       queryKey: ['project', 'detail', cluster, namespace, workspace],
-      queryFn: () =>
-        projectScopeBootstrap.take(scope, 'project', () =>
-          fetchProjectDetail({ cluster, workspace, name: namespace }),
-        ),
+      queryFn: () => fetchProjectDetail({ cluster, workspace, name: namespace }),
       onSuccess: setProject,
       enabled: !!cluster && !!namespace && !!workspace,
     },
     {
       queryKey: ['cluster', 'detail', cluster],
-      queryFn: () =>
-        projectScopeBootstrap.take(scope, 'cluster', () => fetchClusterDetail({ name: cluster })),
+      queryFn: () => fetchClusterDetail({ name: cluster }),
       onSuccess: setCluster,
       enabled: !!cluster,
     },
     {
       queryKey: ['workspaceRule', userName, workspace],
-      queryFn: async () => {
-        const roleTemplates = await projectScopeBootstrap.take(scope, 'workspaceRoles', () =>
-          apis.fetchRoleTemplates({ workspace, name: userName }),
-        );
-        if (globals.user?.username !== userName) throw new Error('Project bootstrap user changed');
-        return apis.applyRoleTemplates({ workspace, name: userName }, roleTemplates);
-      },
+      queryFn: () => apis.fetchRules({ workspace, name: userName }),
       enabled: !!workspace,
     },
   ]);
   const holeRules = useQuery(
     ['holeRules', userName, cluster, workspace, namespace],
-    async () => {
-      const roleTemplates = await projectScopeBootstrap.take(scope, 'projectRoles', () =>
-        apis.fetchRoleTemplates({ cluster, workspace, namespace, name: userName }),
-      );
-      if (globals.user?.username !== userName) throw new Error('Project bootstrap user changed');
-      return apis.applyRoleTemplates(
-        { cluster, workspace, namespace, name: userName },
-        roleTemplates,
-      );
-    },
+    () => apis.fetchRules({ cluster, workspace, namespace, name: userName }),
     {
       enabled: projectResult.isSuccess && clusterResult.isSuccess && workspaceRuleResult.isSuccess,
       onSuccess: () => {
