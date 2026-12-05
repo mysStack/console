@@ -31,10 +31,7 @@ export const getUserModule = ({ cluster, workspace, namespace, devops }: PathPar
 
 type Rules = Record<string, any>;
 
-export const fetchRules = async (
-  params: PathParams,
-  config?: AxiosRequestConfig,
-): Promise<Rules> => {
+const getRoleTemplateScope = (params: PathParams) => {
   let module = 'globalroles';
   let urlParams = '';
   if (params.namespace || params.devops) {
@@ -49,12 +46,28 @@ export const fetchRules = async (
   } else {
     urlParams = `scope=global`;
   }
+  return { module, urlParams };
+};
 
+// Fetch and apply separately: a project may download its role templates while
+// the parent workspace is loading, but must derive parent actions afterwards.
+export const fetchRoleTemplates = async (
+  params: PathParams,
+  config?: AxiosRequestConfig,
+): Promise<Record<string, any>[]> => {
+  const { urlParams } = getRoleTemplateScope(params);
   const roletemplatesUrl = `/${
     params.cluster ? `clusters/${params.cluster}/` : ''
   }kapis/iam.kubesphere.io/v1beta1/users/${globals.user?.username}/roletemplates?${urlParams}`;
   const resRoleTemplates = await request.get<any, any>(roletemplatesUrl, config);
-  const roletemplatesList: Record<string, any>[] = get(resRoleTemplates, 'items', []);
+  return get(resRoleTemplates, 'items', []);
+};
+
+export const applyRoleTemplates = (
+  params: PathParams,
+  roletemplatesList: Record<string, any>[],
+): Rules => {
+  const { module } = getRoleTemplateScope(params);
 
   let rules: Rules = {};
 
@@ -158,6 +171,9 @@ export const fetchRules = async (
 
   return rules;
 };
+
+export const fetchRules = async (params: PathParams, config?: AxiosRequestConfig): Promise<Rules> =>
+  applyRoleTemplates(params, await fetchRoleTemplates(params, config));
 
 export function withTypeSelectParams(params: any, type?: string): any {
   if (type === 'system') {

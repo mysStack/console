@@ -4,6 +4,14 @@
  */
 
 import { Loading } from '@kubed/components';
+import {
+  apis,
+  clusterStore,
+  getNativeDeploymentMode,
+  getProjectBootstrapScope,
+  projectScopeBootstrap,
+  projectStore,
+} from '@ks-console/shared';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { RouteObject } from 'react-router-dom';
 import { matchRoutes, Navigate, useLocation, useRoutes } from 'react-router-dom';
@@ -60,6 +68,38 @@ export default function Pages() {
   const location = useLocation();
   const sessionPage = !!matchRoutes(sessionRoutes, location);
   const [extensionsReady, setExtensionsReady] = useState(false);
+
+  // Overlap the authenticated landing's independent GETs with extension
+  // registration; do not render a route or apply permissions early.
+  useEffect(() => {
+    if (extensionsReady) return;
+    const scope = getProjectBootstrapScope(
+      location.pathname,
+      globals.user?.username,
+      getNativeDeploymentMode(),
+    );
+    if (!scope) {
+      projectScopeBootstrap.clear();
+      return;
+    }
+    const { cluster, namespace, workspace, userName } = scope;
+    const currentUser =
+      <T,>(load: () => Promise<T>) =>
+      () => {
+        if (globals.user?.username !== userName) {
+          return Promise.reject(new Error('Project bootstrap user changed'));
+        }
+        return load();
+      };
+    projectScopeBootstrap.start(scope, {
+      project: currentUser(() => projectStore.fetchDetail({ cluster, workspace, name: namespace })),
+      cluster: currentUser(() => clusterStore.fetchDetail({ name: cluster })),
+      workspaceRoles: currentUser(() => apis.fetchRoleTemplates({ workspace, name: userName })),
+      projectRoles: currentUser(() =>
+        apis.fetchRoleTemplates({ cluster, workspace, namespace, name: userName }),
+      ),
+    });
+  }, [location.pathname, extensionsReady]);
 
   useEffect(() => {
     if (sessionPage) return;
