@@ -69,7 +69,7 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
   const [activeContainerName, setActiveContainerName] = useState<string | undefined>();
   const [manualEnvNames, setManualEnvNames] = useState<string[]>([]);
   const envScopeRef = useRef<HTMLElement | undefined>();
-  const inputHandlerRef = useRef<(() => void) | undefined>();
+  const inputHandlerRef = useRef<((event: Event) => void) | undefined>();
   const nativeEnvFromVisibilityRef = useRef(createNativeEnvFromVisibility());
 
   const closeInline = useCallback(() => {
@@ -417,8 +417,25 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
       // Typing does not mutate the DOM tree, so the MutationObserver above
       // never fires for it. Capture input events to keep the conflict hints
       // in step with unsaved edits.
-      const handleInput = () => {
+      const handleInput = (event: Event) => {
         trackContainer();
+        const session = sessionRef.current;
+        // The native environment group checkbox clears its bound fields on
+        // uncheck. Reflect that intent in the managed draft as well, so
+        // re-checking cannot display old refs that will disappear on save.
+        const target = resolveConfigReferenceEventTarget(event);
+        const group = target?.closest('input[type="checkbox"]')?.closest('.form-group');
+        if (
+          editing &&
+          session &&
+          editingContainer &&
+          group?.querySelector('[data-test="add-env-configmap"]') &&
+          group.querySelector('.form-group-content')?.classList.contains('form-group-hide')
+        ) {
+          session.stage({ containerName: editingContainer, references: [] });
+          pendingInlineChangeRef.current = undefined;
+          setDraftVersion(value => value + 1);
+        }
         const action = findConfigReferenceAction(root);
         if (action) {
           setActiveContainerName(findConfigReferenceContainerName(root));
