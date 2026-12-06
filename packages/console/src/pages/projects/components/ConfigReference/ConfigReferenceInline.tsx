@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 /* eslint-disable @typescript-eslint/no-use-before-define */
 import { configMapStore, Icon, secretStore, workloadStore } from '@ks-console/shared';
 import { Button, notify } from '@kubed/components';
+import { isEqual } from 'lodash';
 
 import { findDuplicateReferences, parseEnvFrom } from './envFrom';
 import { readReloaderPolicy } from './reloader';
@@ -20,16 +21,12 @@ import {
   buttonStyle,
   colors,
   controlStyle,
-  footerStyle,
-  iconButtonStyle,
   linkButtonStyle,
   messageStyle,
   nativeSelectArrowStyle,
   nativeSelectStyle,
   nativeSelectWrapperStyle,
-  primaryButtonStyle,
   referenceRowStyle,
-  referenceToolbarActionsStyle,
   referenceToolbarHintStyle,
   referenceToolbarStyle,
   reloaderKnobEnabledStyle,
@@ -51,7 +48,7 @@ interface Props {
   containerName?: string;
   /** Names typed into the V3 environment rows, including unsaved edits. */
   manualEnvNames?: string[];
-  onClose: () => void;
+  registerCommit: (commit: () => boolean) => () => void;
   draftSource?: Record<string, any>;
   onApplyDraft?: (change: ConfigReferenceDraftChange) => void;
 }
@@ -102,7 +99,7 @@ export default function ConfigReferenceInline({
   workloadKind,
   containerName: targetContainerName,
   manualEnvNames = [],
-  onClose,
+  registerCommit,
   draftSource,
   onApplyDraft,
 }: Props) {
@@ -115,26 +112,29 @@ export default function ConfigReferenceInline({
   const [resourceLoading, setResourceLoading] = useState(true);
   const [resourceError, setResourceError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  const [references, setReferences] = useState<EnvFromReference[]>([]);
-  const [reloaderEnabled, setReloaderEnabled] = useState(false);
-  const [saveError, setSaveError] = useState<{ index: number; message: string } | null>(null);
   const containers = useMemo(() => (source ? getContainerNames(source as any) : []), [source]);
   const selectedContainer = source
     ? resolveConfigReferenceContainer(source as any, targetContainerName)
     : '';
 
+  const initialReferences = useMemo(
+    () =>
+      source && selectedContainer
+        ? parseEnvFrom(getContainerEnvFrom(source as any, selectedContainer))
+        : [],
+    [source, selectedContainer],
+  );
+  const original = (source as any)?._originData || source;
+  const initialReloaderEnabled = readReloaderPolicy(
+    original?.metadata?.annotations || (source as any)?.annotations,
+  ).enabled;
+  const [references, setReferences] = useState<EnvFromReference[]>(initialReferences);
+  const [reloaderEnabled, setReloaderEnabled] = useState(initialReloaderEnabled);
+
   useEffect(() => {
-    if (!source) return;
-    if (!selectedContainer) {
-      setReferences([]);
-      return;
-    }
-    setReferences(parseEnvFrom(getContainerEnvFrom(source as any, selectedContainer)));
-    const original = (source as any)._originData || source;
-    setReloaderEnabled(
-      readReloaderPolicy(original?.metadata?.annotations || (source as any).annotations).enabled,
-    );
-  }, [source, selectedContainer]);
+    setReferences(initialReferences);
+    setReloaderEnabled(initialReloaderEnabled);
+  }, [initialReferences, initialReloaderEnabled]);
 
   useEffect(() => {
     let active = true;
@@ -159,6 +159,45 @@ export default function ConfigReferenceInline({
   // Keys, values and the resulting per-row preview all come from the shared hook,
   // the same one the panel and the summary use.
   const previews = useReferencePreviews(references, cluster, namespace, { manualEnvNames });
+
+  const duplicateIndexes = findDuplicateReferences(references);
+  const availableNames = {
+    configMap: new Set(configMaps.map(option => option.value)),
+    secret: new Set(secrets.map(option => option.value)),
+  };
+  const unavailableIndexes = references.reduce<number[]>((indexes, reference, index) => {
+    if (reference.name && !availableNames[reference.kind].has(reference.name)) indexes.push(index);
+    return indexes;
+  }, []);
+
+  const updateReference = (index: number, value: Partial<EnvFromReference>) =>
+    setReferences(current =>
+      current.map((item, itemIndex) => (itemIndex === index ? { ...item, ...value } : item)),
+    );
+  // Native container confirmation is the only local commit. An untouched
+  // panel never rewrites envFrom (including optional fields) or blocks a
+  // non-reference edit when the resource catalog is unavailable.
+  useLayoutEffect(() =>
+    registerCommit(() => {
+      if (!selectedContainer || !draftSource || !onApplyDraft) return true;
+      const changed =
+        !isEqual(references, initialReferences) || reloaderEnabled !== initialReloaderEnabled;
+      if (!changed) return true;
+      const reject = (message: string) => {
+        notify.error(t(message));
+        return false;
+      };
+      if (resourceLoading) return reject('CONFIG_REFERENCE_LOADING');
+      if (resourceError) return reject('CONFIG_REFERENCE_LOAD_ERROR');
+      if (duplicateIndexes.length) return reject('CONFIG_REFERENCE_DUPLICATE');
+      if (references.some(reference => !reference.name.trim())) {
+        return reject('CONFIG_REFERENCE_NAME_REQUIRED');
+      }
+      if (unavailableIndexes.length) return reject('CONFIG_REFERENCE_UNAVAILABLE');
+      onApplyDraft({ containerName: selectedContainer, references, reloaderEnabled });
+      return true;
+    }),
+  );
 
   if (!draftSource && detailQuery.isLoading) {
     return (
@@ -185,69 +224,16 @@ export default function ConfigReferenceInline({
     return (
       <div data-test="config-reference-inline" role="alert" style={sectionStyle}>
         {t('CONFIG_REFERENCE_CONTAINER_UNAVAILABLE')}
-        <Button style={buttonStyle} onClick={onClose}>
-          {t('CANCEL')}
-        </Button>
       </div>
     );
   }
 
-  const duplicateIndexes = findDuplicateReferences(references);
-  const availableNames = {
-    configMap: new Set(configMaps.map(option => option.value)),
-    secret: new Set(secrets.map(option => option.value)),
-  };
-  const unavailableIndexes = references.reduce<number[]>((indexes, reference, index) => {
-    if (reference.name && !availableNames[reference.kind].has(reference.name)) indexes.push(index);
-    return indexes;
-  }, []);
-
-  const updateReference = (index: number, value: Partial<EnvFromReference>) =>
-    setReferences(current =>
-      current.map((item, itemIndex) => (itemIndex === index ? { ...item, ...value } : item)),
-    );
-  const save = () => {
-    setSaveError(null);
-    if (!selectedContainer) return;
-    if (duplicateIndexes.length) return notify.error(t('CONFIG_REFERENCE_DUPLICATE'));
-    if (references.some(reference => !reference.name.trim())) {
-      return notify.error(t('CONFIG_REFERENCE_NAME_REQUIRED'));
-    }
-    if (unavailableIndexes.length) return notify.error(t('CONFIG_REFERENCE_UNAVAILABLE'));
-    if (!onApplyDraft || !draftSource) return;
-    onApplyDraft({
-      containerName: selectedContainer,
-      references,
-      reloaderEnabled,
-    });
-    notify.success(t('CONFIG_REFERENCE_DRAFT_APPLIED'));
-    onClose();
-  };
-
   return (
     <section data-test="config-reference-inline" style={sectionStyle}>
       <div style={referenceToolbarStyle}>
-        <div style={referenceToolbarHintStyle}>{t('CONFIG_REFERENCE_SECRET_NOTICE')}</div>
-        <div style={referenceToolbarActionsStyle}>
-          <button
-            type="button"
-            className="button button-default button-size-normal"
-            style={buttonStyle}
-            disabled={resourceLoading}
-            onClick={() =>
-              setReferences(current => [...current, { kind: 'configMap', name: '', prefix: '' }])
-            }
-          >
-            {t('CONFIG_REFERENCE_ADD')}
-          </button>
-          <button
-            type="button"
-            style={iconButtonStyle}
-            aria-label={t('CONFIG_REFERENCE_ARIA_CLOSE')}
-            onClick={onClose}
-          >
-            ×
-          </button>
+        <div>
+          <div style={{ fontWeight: 600, marginBottom: 4 }}>{t('CONFIG_REFERENCE')}</div>
+          <div style={referenceToolbarHintStyle}>{t('CONFIG_REFERENCE_SECRET_NOTICE')}</div>
         </div>
       </div>
       {resourceLoading && <div style={messageStyle}>{t('CONFIG_REFERENCE_LOADING')}</div>}
@@ -330,14 +316,27 @@ export default function ConfigReferenceInline({
                     ? t('CONFIG_REFERENCE_DUPLICATE')
                     : unavailable
                       ? t('CONFIG_REFERENCE_UNAVAILABLE')
-                      : saveError && saveError.index === index
-                        ? saveError.message
-                        : undefined
+                      : undefined
                 }
               />
             </div>
           );
         })}
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
+        <button
+          data-test="config-reference-add"
+          type="button"
+          className="button button-default button-size-normal"
+          style={buttonStyle}
+          disabled={resourceLoading || resourceError}
+          onClick={() =>
+            setReferences(current => [...current, { kind: 'configMap', name: '', prefix: '' }])
+          }
+        >
+          {t('CONFIG_REFERENCE_ADD')}
+        </button>
       </div>
 
       <div style={autoReloadStyle}>
@@ -363,26 +362,6 @@ export default function ConfigReferenceInline({
           <span
             style={{ ...reloaderKnobStyle, ...(reloaderEnabled ? reloaderKnobEnabledStyle : {}) }}
           />
-        </button>
-      </div>
-
-      <div style={footerStyle}>
-        <button
-          type="button"
-          className="button button-default button-size-normal"
-          style={buttonStyle}
-          onClick={onClose}
-        >
-          {t('CONFIG_REFERENCE_CANCEL')}
-        </button>
-        <button
-          type="button"
-          className="button button-control button-size-normal"
-          style={primaryButtonStyle}
-          disabled={resourceLoading || resourceError}
-          onClick={save}
-        >
-          {t('CONFIG_REFERENCE_SAVE')}
         </button>
       </div>
     </section>

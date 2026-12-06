@@ -5,12 +5,12 @@ import { request, useV3action, workloadStore } from '@ks-console/shared';
 import { notify } from '@kubed/components';
 import WujieReact from 'wujie-react';
 import { createConfigReferenceDraftSession } from './draft';
+import type { ConfigReferenceDraftChange } from './draft';
 import { createConfigReferenceNativeCallbacks } from './nativeEdit';
 import type { ConfigReferenceWorkloadModule } from './path';
 export { getConfigReferencePath } from './path';
 export type { ConfigReferencePathParams, ConfigReferenceWorkloadModule } from './path';
 import {
-  CONFIG_REFERENCE_ENTRY_SELECTOR,
   createNativeEnvFromVisibility,
   resolveConfigReferenceEventTarget,
   ConfigReferenceDomRoot,
@@ -21,7 +21,6 @@ import {
   findManualEnvScope,
   getConfigReferenceNativeEditRoots,
   getConfigReferenceWujieAppWindow,
-  injectConfigReferenceEntry,
   installConfigReferenceNativeEdit,
   resolveConfigReferenceEnvRoot,
   resolveConfigReferenceFormRoot,
@@ -50,9 +49,15 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
   const rootRetryTimerRef = useRef<ReturnType<typeof setTimeout>>();
   const domRootRef = useRef<ConfigReferenceDomRoot | undefined>();
   const inlineHostRef = useRef<HTMLElement | null>(null);
-  const summaryHostRef = useRef<HTMLElement | null>(null);
+  const inlineCommitRef = useRef<() => boolean>();
+  const pendingInlineChangeRef = useRef<ConfigReferenceDraftChange>();
+  const registerInlineCommit = useCallback((commit: () => boolean) => {
+    inlineCommitRef.current = commit;
+    return () => {
+      if (inlineCommitRef.current === commit) inlineCommitRef.current = undefined;
+    };
+  }, []);
   const [inlineHost, setInlineHost] = useState<HTMLElement | null>(null);
-  const [summaryHost, setSummaryHost] = useState<HTMLElement | null>(null);
   const refreshKey = 0;
   // One host per container card on the read-only environment tab, keyed by
   // container name so a re-render of the page does not move our block.
@@ -70,6 +75,8 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
   const closeInline = useCallback(() => {
     const host = inlineHostRef.current;
     inlineHostRef.current = null;
+    inlineCommitRef.current = undefined;
+    pendingInlineChangeRef.current = undefined;
     setInlineHost(null);
     host?.parentNode?.removeChild(host);
   }, []);
@@ -96,9 +103,6 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
     inputHandlerRef.current = undefined;
     closeInline();
     nativeEnvFromVisibilityRef.current();
-    summaryHostRef.current?.parentNode?.removeChild(summaryHostRef.current);
-    summaryHostRef.current = null;
-    setSummaryHost(null);
     envHostsRef.current.forEach(host => host.parentNode?.removeChild(host));
     envHostsRef.current.clear();
     envHeadingHostsRef.current.forEach(host => host.remove());
@@ -160,8 +164,11 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
         const current = findConfigReferenceContainerName(root);
         if (current === editingContainer) return;
         if (editingContainer) {
-          if (!current && containerIntent === 'confirm') session.confirmContainer();
-          else session.cancelContainer();
+          if (!current && containerIntent === 'confirm') {
+            const change = pendingInlineChangeRef.current;
+            if (change?.containerName === editingContainer) session.stage(change);
+            session.confirmContainer();
+          } else session.cancelContainer();
           closeInline();
         }
         if (current) session.beginContainer(current);
@@ -177,7 +184,8 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
             editing &&
               sessionRef.current &&
               editingContainer &&
-              action?.parentElement?.querySelector(CONFIG_REFERENCE_ENTRY_SELECTOR),
+              inlineHostRef.current &&
+              findConfigReferenceMountParent(action)?.contains(inlineHostRef.current),
           ),
         );
       };
@@ -190,19 +198,18 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
         if (action) {
           setActiveContainerName(findConfigReferenceContainerName(root));
         }
-        if (!parent && summaryHostRef.current) {
-          summaryHostRef.current.remove();
-          summaryHostRef.current = null;
-          setSummaryHost(null);
-        }
-        // While the container editor is open, one block goes under its action row.
-        if (parent && (!summaryHostRef.current || !parent.contains(summaryHostRef.current))) {
-          summaryHostRef.current?.parentNode?.removeChild(summaryHostRef.current);
-          const summary = rootDocument.createElement('div');
-          summary.dataset.test = 'config-reference-summary-host';
-          parent.appendChild(summary);
-          summaryHostRef.current = summary;
-          setSummaryHost(summary);
+        // A managed container has one editor, mounted as soon as its native
+        // environment group is available. No read-only dialog summary or
+        // second activation button is needed.
+        if (parent && editing && sessionRef.current && editingContainer) {
+          if (!inlineHostRef.current || !parent.contains(inlineHostRef.current)) {
+            closeInline();
+            const host = rootDocument.createElement('div');
+            host.dataset.test = 'config-reference-inline-host';
+            parent.appendChild(host);
+            inlineHostRef.current = host;
+            setInlineHost(host);
+          }
         }
 
         // Otherwise attach one block per container card on the read-only 环境变量
@@ -284,28 +291,8 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
             ? previous
             : nextNames,
         );
-        injectConfigReferenceEntry(root, t('CONFIG_REFERENCE'), () => {
-          const currentAction = findConfigReferenceAction(root);
-          const currentParent = findConfigReferenceMountParent(currentAction);
-          if (!currentAction || !currentParent) return;
-          // A form opened through an unsupported path must never fall back to
-          // early PATCH or borrow another container's references.
-          if (!sessionRef.current) {
-            notify.error(t('CONFIG_REFERENCE_CONTAINER_UNAVAILABLE'));
-            return;
-          }
-          closeInline();
-          setActiveContainerName(findConfigReferenceContainerName(root));
-          const host = rootDocument.createElement('div');
-          host.dataset.test = 'config-reference-inline-host';
-          currentParent.appendChild(host);
-          inlineHostRef.current = host;
-          setInlineHost(host);
-        });
-        // A managed container has exactly one writable envFrom source. Keep
-        // the native form bound but hide the duplicate list even when the
-        // enhanced panel is closed (its staged draft may differ from V3).
-        // Standalone/create/unmanaged forms still use the native editor.
+        // Hide only the bound native envFrom item while the managed editor
+        // occupies this form. Fall back to the native item outside the session.
         syncNativeEnvFromVisibility(action);
       };
 
@@ -334,7 +321,28 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
           if (!session) return;
           if (confirmation) {
             const confirmed = confirmation.getAttribute('data-test') === 'confirm-ok';
-            if (findConfigReferenceContainerName(root)) {
+            const container = findConfigReferenceContainerName(root);
+            if (container) {
+              if (confirmed) {
+                // Only stage after V3 has validated and exited the container.
+                // A failed confirmation can be retried or cancelled without
+                // accidentally applying a previously attempted draft.
+                pendingInlineChangeRef.current = undefined;
+                containerIntent = undefined;
+                const group = inlineHostRef.current?.closest('.form-group-content');
+                if (group?.classList.contains('form-group-hide')) {
+                  // Unchecking the native group clears env/envFrom. Discard a
+                  // previously confirmed reference draft rather than restoring it.
+                  if (session.getChanges().some(change => change.containerName === container)) {
+                    pendingInlineChangeRef.current = { containerName: container, references: [] };
+                  }
+                } else if (inlineCommitRef.current && !inlineCommitRef.current()) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  event.stopImmediatePropagation();
+                  return;
+                }
+              }
               // Validation may leave the inner editor open. Promote its draft
               // only once the native editor actually leaves that container.
               containerIntent = confirmed ? 'confirm' : 'cancel';
@@ -395,7 +403,7 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
         refreshObservers();
         applyEntry();
         const injected = collectRoots().some(item =>
-          Boolean(item.querySelector?.(CONFIG_REFERENCE_ENTRY_SELECTOR)),
+          Boolean(item.querySelector?.('[data-test="config-reference-inline-host"]')),
         );
         if (!injected && shouldRetryConfigReferenceInjection(attempt)) {
           attempt += 1;
@@ -414,6 +422,7 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
         const action = findConfigReferenceAction(root);
         if (action) {
           setActiveContainerName(findConfigReferenceContainerName(root));
+          if (!inlineHostRef.current && editing && sessionRef.current) applyEntry();
         }
         syncNativeEnvFromVisibility(action);
         const next = readManualEnvNames(envScopeRef.current) || [];
@@ -557,36 +566,16 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
                   ? 'StatefulSet'
                   : 'DaemonSet'
             }
-            onClose={closeInline}
+            registerCommit={registerInlineCommit}
             draftSource={draftSource}
             onApplyDraft={change => {
-              sessionRef.current?.stage(change);
-              setDraftVersion(value => value + 1);
+              pendingInlineChangeRef.current = change;
             }}
           />
         </React.Suspense>,
         inlineHost,
       )
     : null;
-
-  const dialogSummary =
-    summaryHost && !inlineHost
-      ? createPortal(
-          <React.Suspense fallback={null}>
-            <ConfigReferenceSummary
-              cluster={cluster || ''}
-              namespace={namespace || ''}
-              name={name || ''}
-              module={module}
-              containerName={activeContainerName}
-              refreshKey={refreshKey}
-              variant="dialog"
-              draftSource={draftSource}
-            />
-          </React.Suspense>,
-          summaryHost,
-        )
-      : null;
 
   // The per-container blocks are returned in the same node the editor block uses,
   // so whatever renders `summary` renders them too.
@@ -614,7 +603,7 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
         </React.Fragment>
       ));
 
-  const summary = [dialogSummary, ...containerSummaries];
+  const summary = containerSummaries;
 
   const openEditor = useCallback(() => {
     void openEditorRef.current?.();

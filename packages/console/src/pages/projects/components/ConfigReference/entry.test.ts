@@ -78,3 +78,25 @@ test('按需动作实例关闭后释放桥接，新会话只在当前 Actions �
   assert.match(src, /closeMainEditorRef.current\?\.\(\)/);
   assert.doesNotMatch(src, /actionWindowRef/);
 });
+
+test('managed editor mounts without an activation step or modal summary', () => {
+  const src = readFileSync(join(__dirname, 'entry.tsx'), 'utf8');
+  assert.match(src, /host.dataset.test = 'config-reference-inline-host'/);
+  assert.doesNotMatch(src, /injectConfigReferenceEntry\(/);
+  assert.doesNotMatch(src, /variant="dialog"/);
+  assert.match(src, /variant="envTab"/);
+});
+
+test('validates reference edits before native confirmation and stages only after it closes', () => {
+  const src = readFileSync(join(__dirname, 'entry.tsx'), 'utf8');
+  assert.match(src, /inlineCommitRef.current && !inlineCommitRef.current\(\)/);
+  assert.match(src, /event.stopImmediatePropagation\(\)/);
+  assert.match(src, /if \(!current && containerIntent === 'confirm'\) \{/);
+  assert.match(src, /session.stage\(change\)/);
+  const editor = readFileSync(join(__dirname, 'ConfigReferenceInline.tsx'), 'utf8');
+  assert.ok(
+    editor.indexOf('references.map((reference') <
+      editor.indexOf('data-test="config-reference-add"'),
+  );
+  assert.doesNotMatch(editor, /CONFIG_REFERENCE_SAVE'\)/);
+});
