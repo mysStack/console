@@ -53,3 +53,18 @@ test('native Deployment experiment is explicit and storage failures preserve old
     false,
   );
 });
+
+test('a server-enabled workload rollout can be explicitly disabled for one session', t => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, 'window', previous);
+    else Reflect.deleteProperty(globalThis, 'window');
+  });
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { globals: { config: { nativeProjectWorkloadPages: true } } },
+  });
+  assert.equal(getNativeDeploymentMode({ getItem: () => null }), true);
+  assert.equal(getNativeDeploymentMode({ getItem: () => '0' }), false);
+  assert.equal(getNativeDeploymentMode({ getItem: () => '1' }), true);
+});

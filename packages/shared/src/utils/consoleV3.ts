@@ -33,12 +33,19 @@ export function assignConsoleV3UrlPrefixIfChanged(
   setPrefix(next);
   return true;
 }
-/** The test session selects the native renderer; ordinary sessions retain the V3 route. */
+/** Host rollout controls both native Overview and Deployment; per-session
+ * overrides preserve an immediate legacy fallback without changing routes. */
 export function getNativeDeploymentMode(storage?: Pick<Storage, 'getItem'>): boolean {
+  const host = typeof window === 'undefined' ? undefined : window;
+  const enabled = host?.globals?.config?.nativeProjectWorkloadPages === true;
   try {
-    const store = storage || (typeof window !== 'undefined' ? window.sessionStorage : undefined);
-    return store?.getItem('ks-console-native-deployment-test') === '1';
+    const override = (storage ?? host?.sessionStorage)?.getItem(
+      'ks-console-native-deployment-test',
+    );
+    if (override === '1') return true;
+    if (override === '0') return false;
+    return enabled;
   } catch {
-    return false;
+    return enabled;
   }
 }
