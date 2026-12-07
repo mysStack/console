@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from 'react-query';
 import { get } from 'lodash';
-import { Button, Card, Field, Loading, Select, Skeleton } from '@kubed/components';
+import { Button, Loading, Select, Skeleton } from '@kubed/components';
 import { Project } from '@kubed/icons';
 import {
   ClusterAliasName,
@@ -10,6 +10,9 @@ import {
   getDisplayName,
   getPath,
   getSuitableValue,
+  Icon,
+  Image,
+  isMultiCluster,
   hasClusterModule,
   hasKSModule,
   hasPermission,
@@ -26,6 +29,31 @@ import { useProjectEditDefaultQuotasModal } from '../../../clusters/containers/P
 import { useProjectEditQuotasModal } from '../../../../actions/project';
 import { ModalProvider } from '../../../../components/useModal/ModalProvider';
 import { getProjectResourceHref, getScopedWorkloadRank, ProjectScope } from './nativeOverviewModel';
+import {
+  AppTile,
+  AppsGrid,
+  AppsHeader,
+  BannerDetails,
+  BannerHeader,
+  BannerHeadline,
+  BannerImage,
+  BannerText,
+  BaseBanner,
+  HelpCard,
+  HelpHeader,
+  HelpLink,
+  OverviewColumns,
+  OverviewSurface,
+  OverviewTitle,
+  QuotaNotice,
+  RankBar,
+  RankCard,
+  RankEmpty,
+  RankHeader,
+  RankRow,
+  RankRowContent,
+  SectionTitle,
+} from './nativeOverviewStyles';
 
 const rankMetrics = [
   'workload_cpu_usage',
@@ -61,58 +89,78 @@ function ProjectRank({ scope }: { scope: ProjectScope }) {
     { retry: false },
   );
   const rows = getScopedWorkloadRank(query.data, metric, scope);
+  const rankIcons: Record<string, string> = {
+    Deployment: 'backup',
+    StatefulSet: 'stateful-set',
+    DaemonSet: 'deamon-set',
+    Pod: 'pod',
+  };
   return (
-    <Card className="mb12" data-test="native-overview-rank">
-      <h3>{t('RESOURCE_USAGE_RANKING')}</h3>
-      <Select
-        value={metric}
-        options={rankMetrics.map(value => ({ value, label: t('SORT_BY_' + value.toUpperCase()) }))}
-        onChange={setMetric}
-      />
-      {query.isLoading ? (
-        <div
-          role="status"
-          aria-label={t('LOADING')}
-          style={{ display: 'grid', gap: 12, marginTop: 12 }}
-        >
-          <Skeleton height={20} radius="sm" />
-          <Skeleton height={20} radius="sm" />
-          <Skeleton height={20} radius="sm" />
-        </div>
-      ) : query.isError ? (
-        <p>{t('FAILED')}</p>
-      ) : !rows.length ? (
-        <p>{t('NO_DATA')}</p>
-      ) : (
-        rows.map((row, index) => {
-          const resource = workloadRoutes[row.kind];
-          return (
-            <div
-              key={row.kind + ':' + row.name + ':' + index}
-              style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0' }}
-            >
-              <div>
-                {resource ? (
-                  <Link
-                    to={
-                      getProjectResourceHref(scope, resource) + '/' + encodeURIComponent(row.name)
-                    }
-                  >
-                    {row.name}
-                  </Link>
-                ) : (
-                  row.name
-                )}
-                <div>{t(row.kind)}</div>
-              </div>
-              <strong>
-                {getSuitableValue(row.value, metricUnits[rankMetrics.indexOf(metric)], '-')}
-              </strong>
-            </div>
-          );
-        })
-      )}
-    </Card>
+    <>
+      <SectionTitle>{t('TOP_5_FOR_RESOURCE_USAGE')}</SectionTitle>
+      <RankCard data-test="native-overview-rank">
+        <RankHeader>
+          <span>{t('RESOURCE_NAME')}</span>
+          <Select
+            value={metric}
+            options={rankMetrics.map(value => ({
+              value,
+              label: t('SORT_BY_' + value.toUpperCase()),
+            }))}
+            onChange={setMetric}
+          />
+        </RankHeader>
+        {query.isLoading ? (
+          <RankEmpty role="status" aria-label={t('LOADING')}>
+            <Skeleton height={20} width="85%" radius="sm" />
+            <Skeleton height={20} width="85%" radius="sm" />
+            <Skeleton height={20} width="85%" radius="sm" />
+          </RankEmpty>
+        ) : query.isError ? (
+          <RankEmpty role="status">{t('FAILED')}</RankEmpty>
+        ) : !rows.length ? (
+          <RankEmpty>
+            <Icon name="backup" size={32} />
+            <span>{t('NO_DATA')}</span>
+          </RankEmpty>
+        ) : (
+          rows.map((row, index) => {
+            const resource = workloadRoutes[row.kind];
+            const percent =
+              rows[0].value > 0 ? Math.min(100, (row.value * 100) / rows[0].value) : 0;
+            return (
+              <RankRow key={row.kind + ':' + row.name + ':' + index}>
+                <RankBar data-test="native-overview-rank-bar" style={{ width: percent + '%' }} />
+                <RankRowContent>
+                  <Icon name={rankIcons[row.kind] || 'backup'} size={40} variant="dark" />
+                  <div>
+                    <div title={row.name}>
+                      {resource ? (
+                        <Link
+                          to={
+                            getProjectResourceHref(scope, resource) +
+                            '/' +
+                            encodeURIComponent(row.name)
+                          }
+                        >
+                          {row.name}
+                        </Link>
+                      ) : (
+                        row.name
+                      )}
+                    </div>
+                    <p>{t(row.kind)}</p>
+                  </div>
+                  <strong>
+                    {getSuitableValue(row.value, metricUnits[rankMetrics.indexOf(metric)], '-')}
+                  </strong>
+                </RankRowContent>
+              </RankRow>
+            );
+          })
+        )}
+      </RankCard>
+    </>
   );
 }
 
@@ -138,21 +186,39 @@ function ProjectApps({ scope }: { scope: ProjectScope }) {
   if (status === 401 || status === 403 || (!items.length && !query.isError)) return null;
   const prefix = getProjectResourceHref(scope, 'applications/template');
   return (
-    <Card className="mb12">
-      <h3>{t('INSTALLED_APPS')}</h3>
-      {query.isError && <p role="status">{t('FAILED')}</p>}
-      {items.slice(0, 3).map((item: any) => {
-        const name = item.metadata?.name || item.name;
-        return name ? (
-          <div key={name}>
-            <Link to={prefix + '/' + encodeURIComponent(name)}>
-              {getDisplayName(item.metadata ? { ...item, ...item.metadata } : item)}
+    <OverviewSurface data-test="native-overview-apps">
+      <AppsHeader>
+        <span>{t('INSTALLED_APPS')}</span>
+        {items.length > 0 && <Link to={prefix}>{t('VIEW_MORE')}</Link>}
+      </AppsHeader>
+      {query.isError && (
+        <p role="status" style={{ margin: '0 12px 12px' }}>
+          {t('FAILED')}
+        </p>
+      )}
+      <AppsGrid>
+        {items.slice(0, 3).map((item: any) => {
+          const resourceName = item.cluster_id || item.metadata?.name || item.name;
+          const displayName =
+            getDisplayName(item.metadata ? { ...item, ...item.metadata } : item) || resourceName;
+          return resourceName ? (
+            <Link key={resourceName} to={prefix + '/' + encodeURIComponent(resourceName)}>
+              <AppTile>
+                <Image
+                  iconSize={40}
+                  iconLetter={item.app?.name || displayName}
+                  src={item.app?.icon || '/assets/default-app.svg'}
+                />
+                <div>
+                  <strong title={displayName}>{displayName}</strong>
+                  <p title={item.description}>{item.description || '-'}</p>
+                </div>
+              </AppTile>
             </Link>
-          </div>
-        ) : null;
-      })}
-      {items.length > 0 && <Link to={prefix}>{t('VIEW_MORE')}</Link>}
-    </Card>
+          ) : null;
+        })}
+      </AppsGrid>
+    </OverviewSurface>
   );
 }
 
@@ -175,10 +241,15 @@ function QuotaReminders({ scope, detail }: { scope: ProjectScope; detail: Format
   return (
     <>
       {showQuota && (
-        <Card className="mb12">
-          <h3>{t('PROJECT_QUOTAS_NOT_SET')}</h3>
-          <p>{t('PROJECT_QUOTAS_DESC')}</p>
+        <QuotaNotice data-test="native-overview-quota">
+          <Icon name="exclamation" size={40} />
+          <div>
+            <strong>{t('PROJECT_QUOTAS_NOT_SET')}</strong>
+            <p>{t('PROJECT_QUOTAS_DESC')}</p>
+          </div>
           <Button
+            color="secondary"
+            shadow
             onClick={() =>
               openQuota(({ data: project }) => [
                 { store: quotaStore, detail: project },
@@ -195,13 +266,18 @@ function QuotaReminders({ scope, detail }: { scope: ProjectScope; detail: Format
           >
             {t('EDIT_QUOTAS')}
           </Button>
-        </Card>
+        </QuotaNotice>
       )}
       {showLimits && (
-        <Card className="mb12">
-          <h3>{t('DEFAULT_CONTAINER_QUOTAS_NOT_SET')}</h3>
-          <p>{t('DEFAULT_CONTAINER_QUOTAS_DESC')}</p>
+        <QuotaNotice data-test="native-overview-limits">
+          <Icon name="exclamation" size={40} />
+          <div>
+            <strong>{t('DEFAULT_CONTAINER_QUOTAS_NOT_SET')}</strong>
+            <p>{t('DEFAULT_CONTAINER_QUOTAS_DESC')}</p>
+          </div>
           <Button
+            color="secondary"
+            shadow
             onClick={() =>
               openLimits(({ limitranges, data: project } = {}) => [
                 { detail: limitranges?.[0], params: scope, workspace, store: limitRangesStore },
@@ -219,7 +295,7 @@ function QuotaReminders({ scope, detail }: { scope: ProjectScope; detail: Format
           >
             {t('EDIT_QUOTAS')}
           </Button>
-        </Card>
+        </QuotaNotice>
       )}
     </>
   );
@@ -253,26 +329,39 @@ function OverviewContent() {
   });
   return (
     <div data-test="native-project-overview" data-project={namespace}>
-      <h2 className="mb12">{t('OVERVIEW')}</h2>
-      <div
-        style={{ display: 'grid', gridTemplateColumns: 'minmax(0,2fr) minmax(240px,1fr)', gap: 12 }}
-      >
+      <OverviewTitle>{t('OVERVIEW')}</OverviewTitle>
+      <OverviewColumns>
         <section>
-          <Card className="mb12" data-test="native-overview-base">
-            <Field
-              avatar={<Project size={40} />}
-              value={getDisplayName(detail)}
-              label={detail.description || '-'}
-            />
-            <div style={{ display: 'flex', gap: 24, marginTop: 20 }}>
-              <Field label={t('CLUSTER')} value={<ClusterAliasName cluster={cluster} />} />
-              <Field
-                label={t('WORKSPACE')}
-                value={<Link to={'/workspaces/' + workspace + '/overview'}>{workspace}</Link>}
-              />
-              <Field label={t('CREATOR')} value={detail.creator || '-'} />
-            </div>
-          </Card>
+          <BaseBanner data-test="native-overview-base">
+            <BannerHeader>
+              <Project size={40} />
+              <BannerHeadline>
+                <div title={getDisplayName(detail)}>{getDisplayName(detail)}</div>
+                <p title={detail.description}>{detail.description || '-'}</p>
+              </BannerHeadline>
+            </BannerHeader>
+            <BannerDetails>
+              {isMultiCluster() && (
+                <BannerText>
+                  <div>
+                    <ClusterAliasName cluster={cluster} />
+                  </div>
+                  <p>{t('CLUSTER')}</p>
+                </BannerText>
+              )}
+              <BannerText>
+                <div>
+                  <Link to={'/workspaces/' + workspace + '/overview'}>{workspace}</Link>
+                </div>
+                <p>{t('WORKSPACE')}</p>
+              </BannerText>
+              <BannerText>
+                <div>{detail.creator || '-'}</div>
+                <p>{t('CREATOR')}</p>
+              </BannerText>
+            </BannerDetails>
+            <BannerImage src="/assets/project-overview.svg" alt="" />
+          </BaseBanner>
           {canEdit && (
             <QuotaReminders key={cluster + '/' + namespace} scope={scope} detail={detail} />
           )}
@@ -284,29 +373,32 @@ function OverviewContent() {
         </section>
         <aside>
           {(docsMembers || docsGateway) && (
-            <Card className="mb12">
-              <h3>{t('TIPS')}</h3>
+            <HelpCard data-test="native-overview-help">
+              <HelpHeader>
+                <Icon name="question" size={24} />
+                {t('TIPS')}
+              </HelpHeader>
               {docsMembers && (
-                <p>
+                <HelpLink>
                   <a href={docsMembers} target="_blank" rel="noreferrer noopener">
-                    {t('HOW_TO_INVITE_USERS')}
+                    💁 {t('HOW_TO_INVITE_USERS')}
                   </a>
-                </p>
+                </HelpLink>
               )}
               {docsGateway && (
-                <p>
+                <HelpLink>
                   <a href={docsGateway} target="_blank" rel="noreferrer noopener">
-                    {t('HOW_TO_SET_PROJECT_GATEWAY')}
+                    💁 {t('HOW_TO_SET_PROJECT_GATEWAY')}
                   </a>
-                </p>
+                </HelpLink>
               )}
-            </Card>
+            </HelpCard>
           )}
           {!!hasClusterModule(cluster, 'whizard-monitoring') && (
             <ProjectRank key={cluster + '/' + namespace} scope={scope} />
           )}
         </aside>
-      </div>
+      </OverviewColumns>
     </div>
   );
 }

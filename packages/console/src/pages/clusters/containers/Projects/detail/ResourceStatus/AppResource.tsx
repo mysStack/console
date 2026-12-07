@@ -207,6 +207,7 @@ const AppResource = (props: IAppResource) => {
 
   return (
     <AppWrapper
+      style={resourceLink ? { paddingTop: 0 } : undefined}
       data-test={resourceLink ? 'native-overview-counts' : undefined}
       data-ready={quotaQuery.isSuccess && statusQuery.isSuccess ? 'true' : 'false'}
     >
@@ -252,7 +253,7 @@ const AppResource = (props: IAppResource) => {
                 <ItemDesc>{t(`${name}_PL`)}</ItemDesc>
               </ItemContent>
               {hasMonitoring && (
-                <ItemChart>
+                <ItemChart $projectOverview={Boolean(resourceLink)}>
                   {resourceLink && isFetching && !appData ? (
                     <Skeleton
                       height={40}

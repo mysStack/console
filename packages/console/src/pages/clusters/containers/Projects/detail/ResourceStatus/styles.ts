@@ -77,9 +77,26 @@ export const ItemDesc = styled.span`
   line-height: 1.67;
   white-space: nowrap;
 `;
-export const ItemChart = styled.div`
+export const ItemChart = styled.div<{ $projectOverview?: boolean }>`
   height: 40px;
   width: 330px;
+  ${({ $projectOverview }) =>
+    $projectOverview &&
+    `
+    max-width: 46%;
+    flex-shrink: 0;
+    position: relative;
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 2px 5px;
+      pointer-events: none;
+      background-image: radial-gradient(circle, #ccd3db 1px, transparent 1.2px);
+      background-size: 10% 9px;
+      background-position: left top;
+      opacity: .8;
+    }
+  `}
 `;
 
 export const Badge = styled.span`

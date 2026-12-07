@@ -125,3 +125,14 @@ test('actual monitoring response workload_type label preserves the resource kind
     ],
   );
 });
+
+test('native overview retains the original illustrated compact project and help surfaces', () => {
+  const source = readFileSync(join(__dirname, 'NativeProjectOverview.tsx'), 'utf8');
+  assert.match(source, /src="\/assets\/project-overview\.svg"/);
+  assert.match(source, /<QuotaNotice data-test="native-overview-quota">/);
+  assert.match(source, /<QuotaNotice data-test="native-overview-limits">/);
+  assert.match(source, /<HelpCard data-test="native-overview-help">/);
+  assert.match(source, /TOP_5_FOR_RESOURCE_USAGE/);
+  assert.match(source, /<RankBar/);
+  assert.match(source, /<ResourceStatus/);
+});
