@@ -21,6 +21,7 @@ import HpaCard from '../Cards/HpaCard';
 import { CardWrapper } from './styles';
 interface IProps {
   detailPropsName: string;
+  onOpenContainerLog?: (podName: string, containerName: string) => void;
 }
 
 type PodsCardRefType = {
@@ -29,7 +30,7 @@ type PodsCardRefType = {
 
 const { checkName, fetchDetail } = hpaStore;
 
-const ResourceStatus = ({ detailPropsName }: IProps) => {
+const ResourceStatus = ({ detailPropsName, onOpenContainerLog }: IProps) => {
   const params = useParams();
   const { workspace, cluster } = params;
   const [props, setDetailProps] = useStore(detailPropsName);
@@ -159,7 +160,13 @@ const ResourceStatus = ({ detailPropsName }: IProps) => {
   const renderPods = () => {
     return (
       <CardWrapper>
-        <PodsCard ref={podscardRef} prefix={prefix} detail={detail} onRefresh={fetchReplica} />
+        <PodsCard
+          ref={podscardRef}
+          prefix={prefix}
+          detail={detail}
+          onRefresh={fetchReplica}
+          onOpenContainerLog={onOpenContainerLog}
+        />
       </CardWrapper>
     );
   };

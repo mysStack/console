@@ -58,6 +58,7 @@ interface Props {
   onSearch?: (value: string) => void;
   onRefresh?: () => void;
   onPageChange?: (page: number) => void;
+  onOpenContainerLog?: (podName: string, containerName: string) => void;
 }
 
 type PodsCardRefType = {
@@ -81,6 +82,7 @@ function PodsCard(
     onSearch,
     onRefresh,
     onPageChange,
+    onOpenContainerLog,
   }: Props,
   ref: Ref<PodsCardRefType>,
 ) {
@@ -138,7 +140,7 @@ function PodsCard(
       return result;
     },
     {
-      enabled: !!data && !!hasKSModule('whizard-monitoring'),
+      enabled: Array.isArray(data) && data.length > 0 && !!hasKSModule('whizard-monitoring'),
       refetchInterval: 5000,
     },
   );
@@ -189,6 +191,7 @@ function PodsCard(
               loading={isMonitorLoading}
               expanded={expandItem === pod.uid}
               onExpand={handleExpand}
+              onOpenContainerLog={onOpenContainerLog}
             />
           ))
         )}
@@ -203,6 +206,7 @@ function PodsCard(
     expandItem,
     selectCluster,
     isMonitorLoading,
+    onOpenContainerLog,
   ]);
 
   if (noWrapper) {

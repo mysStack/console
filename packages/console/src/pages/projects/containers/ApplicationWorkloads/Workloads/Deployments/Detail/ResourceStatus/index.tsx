@@ -3,11 +3,32 @@
  * https://github.com/kubesphere/console/blob/master/LICENSE
  */
 
-import React from 'react';
+import React, { useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { NativeContainerLogModal } from '../../../../../../components/ContainerLogBridge/NativeContainerLogModal';
 import ResourceStatus from '../../../../../../../clusters/components/ResourceStatus';
 
 const Status = () => {
-  return <ResourceStatus detailPropsName={'DeploymentDetailProps'} />;
+  const { workspace, cluster, namespace } = useParams();
+  const [log, setLog] = useState<{ podName: string; containerName: string }>();
+  if (!workspace) return <ResourceStatus detailPropsName="DeploymentDetailProps" />;
+  return (
+    <>
+      <ResourceStatus
+        detailPropsName="DeploymentDetailProps"
+        onOpenContainerLog={(podName, containerName) => setLog({ podName, containerName })}
+      />
+      {log && (
+        <NativeContainerLogModal
+          cluster={cluster}
+          namespace={namespace}
+          podName={log.podName}
+          containerName={log.containerName}
+          onCancel={() => setLog(undefined)}
+        />
+      )}
+    </>
+  );
 };
 
 export default Status;

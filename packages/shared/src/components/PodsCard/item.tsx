@@ -42,9 +42,18 @@ interface Props {
   loading?: boolean;
   expanded?: boolean;
   onExpand?: (value: string) => void;
+  onOpenContainerLog?: (podName: string, containerName: string) => void;
 }
 
-function PodItem({ prefix = '', detail, metrics, loading, expanded, onExpand }: Props) {
+function PodItem({
+  prefix = '',
+  detail,
+  metrics,
+  loading,
+  expanded,
+  onExpand,
+  onOpenContainerLog,
+}: Props) {
   const [, setPodDetail] = useLocalStorage({ key: 'pod-detail-referrer' });
   const status = useMemo(
     () => ({
@@ -168,6 +177,16 @@ function PodItem({ prefix = '', detail, metrics, loading, expanded, onExpand }: 
     return nodePermission ? <Link to={`/clusters/${cluster}/nodes/${node}`}>{text}</Link> : text;
   }, [detail]);
 
+  const canViewLogs = hasPermission({
+    cluster: detail.cluster,
+    project: detail.namespace,
+    module: 'pods',
+    action: 'view',
+  });
+  const openLog = onOpenContainerLog
+    ? (containerName: string) => onOpenContainerLog(detail.name, containerName)
+    : undefined;
+
   const handleExpandExtra = () => {
     onExpand?.(detail.uid);
   };
@@ -270,6 +289,8 @@ function PodItem({ prefix = '', detail, metrics, loading, expanded, onExpand }: 
                   cluster={detail.cluster}
                   onContainerClick={handleLinkClick}
                   isCreating={isCreating}
+                  hideLog={onOpenContainerLog ? !canViewLogs : undefined}
+                  onOpenLog={openLog}
                 />
               ))}
               {detail.initContainers.map((container: any) => (
@@ -281,6 +302,8 @@ function PodItem({ prefix = '', detail, metrics, loading, expanded, onExpand }: 
                   cluster={detail.cluster}
                   onContainerClick={handleLinkClick}
                   isCreating={isCreating}
+                  hideLog={onOpenContainerLog ? !canViewLogs : undefined}
+                  onOpenLog={openLog}
                   isInit
                 />
               ))}

@@ -19,7 +19,7 @@ export const OverviewTitle = styled.h3`
 
 export const OverviewColumns = styled.div`
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, calc(66.6667% - 6px)) minmax(0, 1fr);
   gap: 18px;
   & > section,
   & > aside {
@@ -143,6 +143,7 @@ export const QuotaNotice = styled(OverviewSurface)`
   & button {
     flex-shrink: 0;
     height: 32px;
+    min-width: 96px;
     margin-left: 4px;
   }
   @media (max-width: 600px) {
