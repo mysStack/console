@@ -7,6 +7,7 @@ import {
   getConfigReferenceSummaryPrefix,
   getConfigReferenceSummaryRows,
   getContainerEnvironmentVariableCount,
+  type ConfigReferenceSummaryRow,
 } from './summary';
 import { getContainerEnvFrom, getContainerNames } from './workload';
 import ConfigReferencePreview from './ConfigReferencePreview';
@@ -106,40 +107,95 @@ export default function ConfigReferenceSummary({
     [source, containerName],
   );
 
-  const previews = useReferencePreviews(references, cluster, namespace);
-
-  // Expand state lives here rather than inside each row so the header control can
-  // drive every row at once. Default is collapsed: the per-row warning line stays
-  // visible either way, so nothing that matters is hidden by collapsing.
-  const [expandedRows, setExpandedRows] = useState<Record<number, boolean>>({});
-
   if ((!draftSource && detailQuery.isLoading) || !containerName) {
     return null;
   }
-
   const envCount = getContainerEnvironmentVariableCount(source, containerName);
   const environmentHeading =
     variant === 'envTab' && environmentHeadingHost
-      ? createPortal(
-          <section data-test="environment-variable-section-heading" style={environmentHeadingStyle}>
-            <h3 style={environmentTitleStyle}>
-              <span>{t('ENVIRONMENT_VARIABLE_PL')}</span>
-              <span style={{ ...environmentDescriptionStyle, margin: 0 }}>
-                {t('CONFIG_REFERENCE_ENV_TOTAL', { count: envCount })}
-              </span>
-            </h3>
-            <p style={environmentDescriptionStyle}>{t('CONFIG_REFERENCE_ENV_SECTION_DESC')}</p>
-            {envCount === 0 && (
-              <p style={{ ...environmentDescriptionStyle, marginTop: 12 }}>
-                {t('CONFIG_REFERENCE_ENV_EMPTY')}
-              </p>
-            )}
-          </section>,
-          environmentHeadingHost,
-        )
+      ? createPortal(<ContainerEnvironmentHeading count={envCount} />, environmentHeadingHost)
       : null;
 
-  if (!references.length) return environmentHeading;
+  return (
+    <>
+      {environmentHeading}
+      <ReferenceRows
+        references={references}
+        cluster={cluster}
+        namespace={namespace}
+        variant={variant}
+      />
+    </>
+  );
+}
+
+/** Shared heading for the V3 compatibility portal and the native container card. */
+export function ContainerEnvironmentHeading({ count }: { count: number }) {
+  return (
+    <section data-test="environment-variable-section-heading" style={environmentHeadingStyle}>
+      <h3 style={environmentTitleStyle}>
+        <span>{t('ENVIRONMENT_VARIABLE_PL')}</span>
+        <span style={{ ...environmentDescriptionStyle, margin: 0 }}>
+          {t('CONFIG_REFERENCE_ENV_TOTAL', { count })}
+        </span>
+      </h3>
+      <p style={environmentDescriptionStyle}>{t('CONFIG_REFERENCE_ENV_SECTION_DESC')}</p>
+      {count === 0 && (
+        <p style={{ ...environmentDescriptionStyle, marginTop: 12 }}>
+          {t('CONFIG_REFERENCE_ENV_EMPTY')}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Native views already own the exact selected container. Do not refetch a
+ * workload or use positional matching / a DOM portal for its read-only refs.
+ * Includes init containers and uses the same preview implementation as edit.
+ */
+export function ContainerConfigReferenceSummary({
+  container,
+  cluster,
+  namespace,
+}: {
+  container: Record<string, any>;
+  cluster: string;
+  namespace: string;
+}) {
+  const references = useMemo(() => getConfigReferenceSummaryRows(container), [container.envFrom]);
+  const manualEnvNames = useMemo(
+    () =>
+      (Array.isArray(container.env) ? container.env : []).map(item => item?.name).filter(Boolean),
+    [container.env],
+  );
+  return (
+    <ReferenceRows
+      references={references}
+      cluster={cluster}
+      namespace={namespace}
+      variant="envTab"
+      manualEnvNames={manualEnvNames}
+    />
+  );
+}
+
+function ReferenceRows({
+  references,
+  cluster,
+  namespace,
+  variant,
+  manualEnvNames,
+}: {
+  references: ConfigReferenceSummaryRow[];
+  cluster: string;
+  namespace: string;
+  variant: 'dialog' | 'envTab';
+  manualEnvNames?: string[];
+}) {
+  const previews = useReferencePreviews(references, cluster, namespace, { manualEnvNames });
+  const [expandedRows, setExpandedRows] = useState<Record<number, boolean>>({});
+  if (!references.length) return null;
 
   const total = previews.reduce(
     (sum, preview) => sum + (preview.resolved ? preview.names.length : 0),
@@ -158,7 +214,6 @@ export default function ConfigReferenceSummary({
 
   return (
     <>
-      {environmentHeading}
       <div
         data-test="config-reference-summary"
         style={variant === 'envTab' ? envTabSummaryStyle : summaryStyle}

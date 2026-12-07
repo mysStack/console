@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { configMapStore, request, secretStore } from '@ks-console/shared';
 
-import { PREVIEW_SECRET_KEYS, previewReferences } from './preview';
+import { PREVIEW_SECRET_KEYS, previewReferences, referencePreviewScopeKey } from './preview';
 import type { ConfigReferenceKind, EnvFromReference } from './types';
 import type { KeysLookup, ReferencePreview, ResourceKeys } from './preview';
 
@@ -28,11 +28,14 @@ export function useReferencePreviews(
     const unique = new Map<string, { kind: ConfigReferenceKind; name: string }>();
     references.forEach(reference => {
       if (reference.name) {
-        unique.set(referenceKey(reference), { kind: reference.kind, name: reference.name });
+        unique.set(referencePreviewScopeKey(cluster, namespace, reference), {
+          kind: reference.kind,
+          name: reference.name,
+        });
       }
     });
     return Array.from(unique.entries()).map(([token, item]) => ({ token, ...item }));
-  }, [references]);
+  }, [references, cluster, namespace]);
 
   const [resourceKeys, setResourceKeys] = useState<Record<string, ResourceKeys>>({});
   // Mirror so the fetch effect below does not have to depend on the state it
@@ -49,7 +52,7 @@ export function useReferencePreviews(
     }
     let active = true;
     const have = resourceKeysRef.current;
-    const missing = targets.filter(target => !(target.name in (have[target.kind] || {})));
+    const missing = targets.filter(target => !(target.token in have));
     if (!missing.length) {
       return undefined;
     }
@@ -126,11 +129,12 @@ export function useReferencePreviews(
     () =>
       previewReferences(
         references,
-        (reference => resourceKeys[referenceKey(reference)]) as KeysLookup,
+        (reference =>
+          resourceKeys[referencePreviewScopeKey(cluster, namespace, reference)]) as KeysLookup,
         {
           manualEnvNames,
         },
       ),
-    [references, resourceKeys, manualEnvNames],
+    [references, resourceKeys, manualEnvNames, cluster, namespace],
   );
 }

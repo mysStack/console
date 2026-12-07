@@ -222,3 +222,12 @@ export function previewReferences(
     shadowedByEnv: partial.names.filter(name => envNames.has(name)),
   }));
 }
+
+/** Per-session reference preview identity; never reuse a key across namespaces. */
+export function referencePreviewScopeKey(
+  cluster: string,
+  namespace: string,
+  reference: { kind: string; name: string },
+): string {
+  return JSON.stringify([cluster, namespace, reference.kind, reference.name]);
+}

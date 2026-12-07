@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { referencePreviewScopeKey } from './preview';
 
 import {
   getConfigReferenceSummaryPrefix,
@@ -80,4 +81,12 @@ test('omits malformed references from the display', () => {
     }),
     [{ kind: 'secret', name: 'valid', label: 'FROM_SECRET' }],
   );
+});
+
+test('preview resource identity never reuses data across project or cluster scope', () => {
+  const ref = { kind: 'configMap', name: 'shared' };
+  const key = referencePreviewScopeKey('host', 'one', ref);
+  assert.notEqual(key, referencePreviewScopeKey('host', 'two', ref));
+  assert.notEqual(key, referencePreviewScopeKey('other', 'one', ref));
+  assert.notEqual(key, referencePreviewScopeKey('host', 'one', { ...ref, kind: 'secret' }));
 });
