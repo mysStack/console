@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { isEmpty, get } from 'lodash';
 import { DeleteConfirmModal, useCacheStore as useStore } from '@ks-console/shared';
 import { useDisclosure } from '@kubed/hooks';
@@ -30,6 +30,7 @@ import { useConfigReferenceBridge } from '../../../../../components/ConfigRefere
 import { openNativeEditSettings } from '../../openNativeEditSettings';
 import {
   getNativeDeploymentPaths,
+  getNativeDeploymentReturnPath,
   matchesDeploymentScope,
 } from '../../../../Deployments/nativeDeploymentModel';
 
@@ -44,6 +45,7 @@ const DeploymentDetail = () => {
   const { workspace, cluster, namespace, name } = params;
   const projectPaths = getNativeDeploymentPaths({ workspace, cluster, namespace, name });
   const navigate = useNavigate();
+  const location = useLocation();
   const {
     useGetDetail,
     useUpdateDeploymentMutation,
@@ -71,7 +73,9 @@ const DeploymentDetail = () => {
     isError: false,
   });
 
-  const listUrl = projectPaths?.list || `/clusters/${cluster}/deployments`;
+  const listUrl = projectPaths
+    ? getNativeDeploymentReturnPath(projectPaths.list, location.state?.deploymentReferrer)
+    : `/clusters/${cluster}/deployments`;
 
   const tabs = useMemo(() => {
     const path =

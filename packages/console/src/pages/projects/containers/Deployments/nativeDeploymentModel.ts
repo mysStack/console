@@ -54,3 +54,10 @@ export function getDeploymentListRequestParams(params: Record<string, any>) {
     labelSelector: [rest.labelSelector, `app.kubernetes.io/name=${app}`].filter(Boolean).join(','),
   };
 }
+
+/** A list referrer may preserve its filters, but never redirect into a different scope. */
+export function getNativeDeploymentReturnPath(listPath: string, candidate: unknown) {
+  if (typeof candidate !== 'string') return listPath;
+  const [pathname] = candidate.split('?');
+  return pathname === listPath && !candidate.includes('#') ? candidate : listPath;
+}

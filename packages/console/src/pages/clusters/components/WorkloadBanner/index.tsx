@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { get } from 'lodash';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { Icon } from '@ks-console/shared';
 import { Banner, Navs } from '@kubed/components';
 
@@ -22,8 +22,7 @@ const WorkloadBanner = ({
   module,
   tabs,
 }: IProps) => {
-  const { cluster } = useParams();
-  const { pathname } = useLocation();
+  const { workspace, cluster, namespace } = useParams();
   const navigate = useNavigate();
 
   const defaultTabs = [
@@ -49,11 +48,14 @@ const WorkloadBanner = ({
     cronjobs: 'backup',
   };
 
-  const type: string = pathname?.split('/')[3];
-  const iconName = get(ICON_TYPES, type, 'backup');
+  const iconName = get(ICON_TYPES, module, 'backup');
 
   const handleNavChange = (nav: string) => {
-    navigate(`/clusters/${cluster}/${nav}`);
+    navigate(
+      workspace && namespace
+        ? `/${workspace}/clusters/${cluster}/projects/${namespace}/${nav}`
+        : `/clusters/${cluster}/${nav}`,
+    );
   };
 
   return (

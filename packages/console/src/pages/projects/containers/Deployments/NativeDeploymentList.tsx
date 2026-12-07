@@ -21,6 +21,7 @@ import {
   DeleteConfirmModal,
   StopModal,
   getDisplayName,
+  hasPermission,
   getWorkloadStatus,
   StatusReason,
   useBatchActions,
@@ -303,7 +304,12 @@ const Deployment = () => {
         <Field
           avatar={WorkLoadAvatar(record, WORKLOAD_TYPE)}
           value={
-            <Link to={`${projectPrefix}/deployments/${record.name}`}>{getDisplayName(record)}</Link>
+            <Link
+              to={`${projectPrefix}/deployments/${encodeURIComponent(record.name)}`}
+              state={{ deploymentReferrer: paths?.list + window.location.search }}
+            >
+              {getDisplayName(record)}
+            </Link>
           }
           label={getItemDesc(record)}
         />
@@ -347,9 +353,11 @@ const Deployment = () => {
     },
   ];
 
-  const disableRowSelect = (row: any) => {
-    return row.isFedManaged;
-  };
+  const canBatch = ['edit', 'delete'].some(action =>
+    hasPermission({ workspace, cluster, project: namespace, module, action }),
+  );
+  const disableRowSelect = (row: any) =>
+    !canBatch || row.isFedManaged || row.namespace !== namespace;
 
   // table batch event
   const handleBatchStop = () => {
@@ -459,6 +467,7 @@ const Deployment = () => {
         ref={tableRef}
         tableName={`${workspace}.${cluster}.${namespace}.deployments:table:list`}
         rowKey="uid"
+        enableQueryString="replace"
         placeholder={t('SEARCH')}
         url={url}
         initialState={{ sortBy: [{ id: Constants.LIST_DEFAULT_ORDER[module], desc: true }] }}

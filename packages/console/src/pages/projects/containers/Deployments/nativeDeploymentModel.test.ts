@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
+import { getNativeDeploymentReturnPath } from './nativeDeploymentModel';
 import {
   getNativeDeploymentPaths,
   getDeploymentListRequestParams,
@@ -89,4 +90,20 @@ test('application filtering uses the V3 workload label and preserves all other q
     { ...query, labelSelector: 'tier=backend,app.kubernetes.io/name=my-app' },
   );
   assert.deepEqual(getDeploymentListRequestParams({ ...query, app: '' }), query);
+});
+
+test('deployment breadcrumb preserves same-project search and rejects foreign referrers', () => {
+  const path = '/ws/clusters/host/projects/ns/deployments';
+  assert.equal(
+    getNativeDeploymentReturnPath(path, path + '?status=running'),
+    path + '?status=running',
+  );
+  assert.equal(
+    getNativeDeploymentReturnPath(
+      path,
+      '/ws/clusters/host/projects/other/deployments?status=running',
+    ),
+    path,
+  );
+  assert.equal(getNativeDeploymentReturnPath(path, 'https://example.com'), path);
 });
