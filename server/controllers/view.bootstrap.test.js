@@ -299,6 +299,19 @@ test('login uses the dedicated auth entry when its manifest is present', async (
   assert.equal(calls.filter(x => x === 'getTheme').length, 1);
 });
 
+test('lightweight auth template preserves the original login canvas before scripts load', () => {
+  const { readFileSync } = require('node:fs');
+  const { resolve } = require('node:path');
+  const source = readFileSync(resolve(__dirname, '../views/auth.html'), 'utf8');
+  const head = source.split('</head>')[0];
+  assert.match(
+    head,
+    /html,\s*html body\s*\{[^}]*background-color:\s*#eff4f9;[^}]*color:\s*#242e42;[^}]*line-height:\s*1\.67;[^}]*height:\s*100%;/,
+  );
+  assert.match(head, /#root\s*\{\s*height:\s*100%;/);
+  assert.match(head, /::placeholder\s*\{\s*font-weight:\s*400;/);
+});
+
 test('login confirmation uses the same entry and preserves the existing user bootstrap', async () => {
   const { view } = loadView(
     {},

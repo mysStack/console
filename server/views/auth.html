@@ -5,6 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title><%= title %></title>
     <link rel="icon" href="<%= favicon %>" type="image/x-icon" />
+    <!-- Keep the login canvas aligned with core GlobalStyles without loading the console bundle. -->
+    <style nonce="<%= nonce %>">
+      html,
+      html body {
+        background-color: #eff4f9;
+        color: #242e42;
+        line-height: 1.67;
+        height: 100%;
+      }
+      #root {
+        height: 100%;
+      }
+      ::placeholder {
+        font-weight: 400;
+      }
+    </style>
     <% if (sharedCss) { %>
     <link href="/dist/<%= sharedCss %>" rel="stylesheet" />
     <% } %> <% entry.css.forEach(function(asset) { %>
