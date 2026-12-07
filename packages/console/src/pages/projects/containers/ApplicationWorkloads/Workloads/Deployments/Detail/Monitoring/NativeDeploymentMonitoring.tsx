@@ -124,7 +124,11 @@ function ScopedChart({ config, series }: { config: MetricConfig; series: MetricS
     title: config.title,
     unitType: config.unitType,
     legend,
-    data: series.map(item => ({ values: item.values || [] })),
+    // getAreaChartOps has a historical tuple type for values; its runtime
+    // expects an array of timestamp/value tuples per series.
+    data: series.map(item => ({ values: item.values || [] })) as unknown as Parameters<
+      typeof getAreaChartOps
+    >[0]['data'],
   });
   if (!options.data.length) return null;
   return (
