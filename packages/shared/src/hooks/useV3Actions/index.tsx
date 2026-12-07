@@ -7,7 +7,12 @@ import * as React from 'react';
 import { Button, Loading } from '@kubed/components';
 import styled from 'styled-components';
 import WujieReact from 'wujie-react';
-import { ACTIONS_APP, initialActionState, transitionAction } from './lifecycle';
+import {
+  ACTIONS_APP,
+  initialActionState,
+  transitionAction,
+  getInitialActionHint,
+} from './lifecycle';
 import type { ActionState } from './lifecycle';
 
 const { bus } = WujieReact;
@@ -154,7 +159,7 @@ export const useV3action = () => {
           width="100%"
           height="100%"
           name={ACTIONS_APP}
-          props={{ actions: true, name: ACTIONS_APP }}
+          props={{ actions: true, name: ACTIONS_APP, initialAction: getInitialActionHint(state) }}
           url={`//${window.location.host}/consolev3/dashboard`}
           sync={false}
           attrs={{ style: 'background:transparent;border:none;' }}

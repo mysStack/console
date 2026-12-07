@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { ACTIONS_APP, initialActionState, transitionAction } from './lifecycle';
+import {
+  ACTIONS_APP,
+  initialActionState,
+  transitionAction,
+  getInitialActionHint,
+} from './lifecycle';
 
 const source = readFileSync(__filename.replace(/[^/]+$/, 'index.tsx'), 'utf8');
 const first = { action: 'workload.create', restParams: { namespace: 'project-a' } };
@@ -60,7 +65,7 @@ test('a startup timeout never sends a late action and can be dismissed for a fre
 });
 
 test('the host connects readiness, the action registry, and the modal lifecycle', () => {
-  assert.match(source, /props=\{\{ actions: true, name: ACTIONS_APP \}\}/);
+  assert.match(source, /initialAction: getInitialActionHint\(state\)/);
   assert.match(source, /beforeLoad=\{rememberWindow\}/);
   assert.match(source, /bus\.\$on\('loadCompleted', onReady\)/);
   assert.match(source, /bus\.\$emit\('triggerAction'/);
@@ -69,4 +74,14 @@ test('the host connects readiness, the action registry, and the modal lifecycle'
   assert.match(source, /v3ActionModal/);
   assert.doesNotMatch(source, /setTimeout\(flush/);
   assert.doesNotMatch(source, /\{\.\.\.lifecycles\}/);
+});
+
+test('hints only the workload template editor without exposing request data', () => {
+  assert.equal(getInitialActionHint(initialActionState), undefined);
+  assert.equal(getInitialActionHint({ phase: 'loading', request: first }), undefined);
+  assert.equal(
+    getInitialActionHint({ phase: 'loading', request: second }),
+    'workload.template.edit',
+  );
+  assert.equal(getInitialActionHint({ phase: 'cancelled' }), undefined);
 });

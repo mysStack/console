@@ -23,6 +23,14 @@ type ActionEvent =
 
 export const initialActionState: ActionState = { phase: 'idle' };
 
+// The child may load a smaller registry for this exact action. Older child
+// builds ignore the hint, and the real action request still uses the existing bus.
+export function getInitialActionHint(state: ActionState): string | undefined {
+  return 'request' in state && state.request.action === 'workload.template.edit'
+    ? state.request.action
+    : undefined;
+}
+
 export function transitionAction(state: ActionState, event: ActionEvent): ActionState {
   switch (event.type) {
     case 'open':
