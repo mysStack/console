@@ -135,6 +135,7 @@ function ScopedChart({ config, series }: { config: MetricConfig; series: MetricS
     <Chart
       {...options}
       categories={legend}
+      showLegend
       height={228 + Math.max(Math.floor(legend.length / 5 - 1) * 20, 0)}
     />
   );
