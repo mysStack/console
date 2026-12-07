@@ -12,6 +12,7 @@ import { Banner, Navs } from '@kubed/components';
 interface IProps {
   title?: string;
   description?: string;
+  docsUrl?: string;
   module: string;
   tabs?: { label: string; value: string }[];
 }
@@ -19,6 +20,7 @@ interface IProps {
 const WorkloadBanner = ({
   title = t('WORKLOAD_PL'),
   description = t('WORKLOAD_DESC'),
+  docsUrl,
   module,
   tabs,
 }: IProps) => {
@@ -63,7 +65,19 @@ const WorkloadBanner = ({
       className="mb12"
       icon={<Icon name={iconName} size={40} />}
       title={title}
-      description={description}
+      description={
+        docsUrl ? (
+          <div className="banner-desc">
+            {description}
+            <Icon name="documentation" size={20} />
+            <a href={docsUrl} target="_blank" rel="noopener noreferrer">
+              {t('LEARN_MORE')}
+            </a>
+          </div>
+        ) : (
+          description
+        )
+      }
     >
       <Navs value={module} data={tabs || defaultTabs} onChange={handleNavChange} />
     </Banner>

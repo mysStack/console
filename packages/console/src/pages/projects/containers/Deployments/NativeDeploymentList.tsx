@@ -50,6 +50,7 @@ const WORKLOAD_TYPE = 'DEPLOYMENT';
 const {
   mapper,
   getResourceUrl,
+  getDocsUrl,
   getWatchListUrl,
   useUpdateDeploymentMutation,
   useDeleteDeploymentMutation,
@@ -462,7 +463,7 @@ const Deployment = () => {
   return (
     <>
       <span hidden data-test="native-deployment-list" data-project={namespace} />
-      <WorkloadBanner module={module} />
+      <WorkloadBanner module={module} docsUrl={getDocsUrl()} />
       <DataTable
         ref={tableRef}
         tableName={`${workspace}.${cluster}.${namespace}.deployments:table:list`}
