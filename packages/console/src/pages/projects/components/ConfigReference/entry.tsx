@@ -5,7 +5,6 @@ import { request, useV3action, workloadStore } from '@ks-console/shared';
 import { notify } from '@kubed/components';
 import WujieReact from 'wujie-react';
 import { createConfigReferenceDraftSession } from './draft';
-import { prefetchEditorAssets } from './editorAssetPrefetch';
 import type { ConfigReferenceDraftChange } from './draft';
 import { createConfigReferenceNativeCallbacks } from './nativeEdit';
 import type { ConfigReferenceWorkloadModule } from './path';
@@ -505,7 +504,6 @@ export function useConfigReferenceBridge(module: ConfigReferenceWorkloadModule) 
     if (openingRef.current || sessionRef.current) return;
     openingRef.current = true;
     const generation = ++openGenerationRef.current;
-    if (!preferMain) void prefetchEditorAssets();
     try {
       const origin = await request.get(
         workloadStore(module).getDetailUrl({ cluster, namespace, name }),
