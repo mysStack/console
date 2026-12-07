@@ -6,6 +6,9 @@
 import React, { useState } from 'react';
 import { get, isEmpty, uniq } from 'lodash';
 import { useParams } from 'react-router-dom';
+import { Loading } from '@kubed/components';
+import NativeDeploymentMonitoring from './NativeDeploymentMonitoring';
+import { matchesDeploymentScope } from '../../../../../Deployments/nativeDeploymentModel';
 import { useCacheStore as useStore } from '@ks-console/shared';
 import { useMutation } from 'react-query';
 import styled from 'styled-components';
@@ -37,7 +40,7 @@ export interface WorkloadMonitoringsProps {
   store?: string;
 }
 
-function Monitorings(props: WorkloadMonitoringsProps) {
+function LegacyMonitorings(props: WorkloadMonitoringsProps) {
   const params: Record<string, any> = useParams();
   const { cluster } = params;
   const [detail] = useStore(props.store!);
@@ -165,4 +168,23 @@ function Monitorings(props: WorkloadMonitoringsProps) {
     </MonitorController>
   );
 }
+function Monitorings(props: WorkloadMonitoringsProps) {
+  const params = useParams<'workspace' | 'cluster' | 'namespace' | 'name'>();
+  const [shared] = useStore(props.store!);
+  if (!params.workspace || props.store !== 'DeploymentDetailProps')
+    return <LegacyMonitorings {...props} />;
+  const detail = shared?.detail;
+  if (!matchesDeploymentScope(detail, params)) return <Loading className="page-loading" />;
+  const scope = { cluster: params.cluster!, namespace: params.namespace!, name: params.name! };
+  const replicas = Number(detail.podNums || detail.status?.replicas || 0);
+  return (
+    <NativeDeploymentMonitoring
+      key={[scope.cluster, scope.namespace, scope.name, detail.uid].join(':')}
+      scope={scope}
+      createTime={detail.createTime}
+      replicas={replicas}
+    />
+  );
+}
+
 export default Monitorings;
