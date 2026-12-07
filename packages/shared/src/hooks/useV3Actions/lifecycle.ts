@@ -31,6 +31,16 @@ export function getInitialActionHint(state: ActionState): string | undefined {
     : undefined;
 }
 
+export function isDeploymentEditorStarting(state: ActionState): boolean {
+  if (state.phase !== 'loading' && state.phase !== 'opening') return false;
+  const { action, restParams } = state.request;
+  return (
+    action === 'workload.template.edit' &&
+    restParams.v3Module === 'workload' &&
+    restParams.v3StoreParams === 'deployments'
+  );
+}
+
 export function transitionAction(state: ActionState, event: ActionEvent): ActionState {
   switch (event.type) {
     case 'open':

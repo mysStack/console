@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   ACTIONS_APP,
   initialActionState,
+  isDeploymentEditorStarting,
   transitionAction,
   getInitialActionHint,
 } from './lifecycle';
@@ -84,4 +85,25 @@ test('hints only the workload template editor without exposing request data', ()
     'workload.template.edit',
   );
   assert.equal(getInitialActionHint({ phase: 'cancelled' }), undefined);
+});
+
+test('only a pending Deployment editor waits on the detail page until its form opens', () => {
+  const request = {
+    action: 'workload.template.edit',
+    restParams: { v3Module: 'workload', v3StoreParams: 'deployments' },
+  };
+  for (const phase of ['loading', 'opening'] as const) {
+    assert.equal(isDeploymentEditorStarting({ phase, request }), true);
+    assert.equal(isDeploymentEditorStarting({ phase, request: first }), false);
+    assert.equal(
+      isDeploymentEditorStarting({
+        phase,
+        request: { ...request, restParams: { ...request.restParams, v3StoreParams: 'daemonsets' } },
+      }),
+      false,
+    );
+  }
+  assert.equal(isDeploymentEditorStarting({ phase: 'failed', request }), false);
+  assert.equal(isDeploymentEditorStarting({ phase: 'open', request }), false);
+  assert.equal(isDeploymentEditorStarting(initialActionState), false);
 });

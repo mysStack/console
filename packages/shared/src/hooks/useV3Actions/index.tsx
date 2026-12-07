@@ -10,6 +10,7 @@ import WujieReact from 'wujie-react';
 import {
   ACTIONS_APP,
   initialActionState,
+  isDeploymentEditorStarting,
   transitionAction,
   getInitialActionHint,
 } from './lifecycle';
@@ -135,6 +136,34 @@ export const useV3action = () => {
     if (previous !== next && 'request' in previous) previous.request.restParams.onCancel?.();
   };
 
+  const openingDeploymentEditor = isDeploymentEditorStarting(state);
+
+  React.useEffect(() => {
+    if (!openingDeploymentEditor) return;
+
+    // The detail page is still interactive until the editor itself opens.
+    // Discard an abandoned open before continuing the user's next interaction.
+    const interrupt = (event: Event) => {
+      if (!isDeploymentEditorStarting(stateRef.current)) return;
+      if (event.target instanceof Node && layerRef.current?.contains(event.target)) return;
+      cancelStartup();
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') interrupt(event);
+    };
+    const handleClick = (event: MouseEvent) => {
+      if (event.detail === 0) interrupt(event);
+    };
+    document.addEventListener('pointerdown', interrupt, true);
+    document.addEventListener('keydown', handleKey, true);
+    document.addEventListener('click', handleClick, true);
+    return () => {
+      document.removeEventListener('pointerdown', interrupt, true);
+      document.removeEventListener('keydown', handleKey, true);
+      document.removeEventListener('click', handleClick, true);
+    };
+  }, [openingDeploymentEditor]);
+
   const rememberWindow = (appWindow: Window) => {
     appWindowRef.current = appWindow;
   };
@@ -142,15 +171,16 @@ export const useV3action = () => {
   const render = (lifecycles?: ActionLifecycles) => {
     lifecyclesRef.current = lifecycles;
     if (state.phase === 'idle') return null;
-    const cancelled = state.phase === 'cancelled';
+    const hidden = state.phase === 'cancelled' || openingDeploymentEditor;
     return (
       <div
         ref={layerRef}
         data-test="console-v3-actions-layer"
+        aria-hidden={hidden || undefined}
         style={{
           ...ACTIONS_LAYER_STYLE,
-          visibility: cancelled ? 'hidden' : 'visible',
-          pointerEvents: cancelled ? 'none' : 'auto',
+          visibility: hidden ? 'hidden' : 'visible',
+          pointerEvents: hidden ? 'none' : 'auto',
         }}
       >
         <style>{`[data-test="console-v3-actions-layer"] wujie-app,[data-test="console-v3-actions-layer"] iframe{width:100%!important;height:100%!important;background:transparent;border:0}`}</style>
@@ -167,7 +197,7 @@ export const useV3action = () => {
           beforeMount={rememberWindow}
           afterMount={rememberWindow}
         />
-        {!cancelled && state.phase !== 'open' && (
+        {!hidden && state.phase !== 'open' && (
           <StartupBackdrop data-test="console-v3-actions-startup">
             <StartupCard
               role="dialog"
