@@ -11,7 +11,7 @@ export const Chart = styled.div`
   background-color: transparent;
 `;
 
-export const Center = styled.div`
+export const Center = styled.div<{ $briefEntrance: boolean }>`
   @keyframes fadeIn {
     0% {
       opacity: 0;
@@ -30,7 +30,10 @@ export const Center = styled.div`
   font-size: 16px;
   line-height: 40px;
   text-align: center;
-  animation: fadeIn 1.5s ease;
+  animation: fadeIn ${({ $briefEntrance }) => ($briefEntrance ? '160ms' : '1.5s')} ease;
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: ${({ $briefEntrance }) => ($briefEntrance ? '0s' : '1.5s')};
+  }
   p {
     white-space: nowrap;
 

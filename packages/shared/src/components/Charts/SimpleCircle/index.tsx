@@ -6,7 +6,8 @@
 import { PieChart } from '@kubed/charts';
 import classNames from 'classnames';
 import { get } from 'lodash';
-import React, { ReactNode, useMemo } from 'react';
+import React, { ReactNode, useContext, useMemo } from 'react';
+import { ChartEntranceContext } from '../ChartEntranceContext';
 import { getColorByName } from '../../../utils/monitoring';
 import { addColorAlpha } from '@kubed/components';
 import { Center, Chart, Item, Label, TooltipWrapper } from './styles';
@@ -53,6 +54,7 @@ function SimpleCircle({
   isShowTotalTooltip = true,
   renderCustomCenter,
 }: Props) {
+  const briefEntrance = useContext(ChartEntranceContext) === 'brief';
   const selfValue = useMemo(() => {
     const $value = parseFloat(value.toString());
     return $value > 0 ? $value : 0;
@@ -114,6 +116,7 @@ function SimpleCircle({
 
     return (
       <Center
+        $briefEntrance={briefEntrance}
         className={classNames(colorName, extra, {
           white: theme === 'dark',
         })}
@@ -189,6 +192,7 @@ function SimpleCircle({
     <Chart style={{ width, height }}>
       {showCenter && renderCenter()}
       <PieChart
+        showAnimation={!briefEntrance}
         data={data}
         dataKey="name"
         category="value"

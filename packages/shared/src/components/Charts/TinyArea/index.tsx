@@ -3,7 +3,8 @@
  * https://github.com/kubesphere/console/blob/master/LICENSE
  */
 
-import React, { ReactNode, useMemo } from 'react';
+import React, { ReactNode, useContext, useMemo } from 'react';
+import { ChartEntranceContext } from '../ChartEntranceContext';
 import { last } from 'lodash';
 import { AreaChart, AreaChartProps } from '@kubed/charts';
 import { ChartWrapper, Title } from './styles';
@@ -37,8 +38,10 @@ function TinyArea({
   showXAxis = false,
   showYAxis = false,
   showGridLines = false,
+  showAnimation,
   ...rest
 }: TinyAreaProps) {
+  const briefEntrance = useContext(ChartEntranceContext) === 'brief';
   const series = useMemo(
     () => Object.keys(data[0] || {}).filter(key => key !== dataKey),
     [dataKey, data],
@@ -72,6 +75,7 @@ function TinyArea({
         showXAxis={showXAxis}
         showYAxis={showYAxis}
         showGridLines={showGridLines}
+        showAnimation={briefEntrance ? false : showAnimation}
         {...rest}
       />
     </ChartWrapper>

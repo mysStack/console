@@ -5,6 +5,7 @@
 
 import React from 'react';
 import { Navigate } from 'react-router-dom';
+import { ChartEntranceContext } from '@ks-console/shared';
 
 import DeploymentDetailPage from './index';
 import ResourceStatus from './ResourceStatus';
@@ -26,7 +27,11 @@ const getRoutes = (PATH: string) => [
       },
       {
         path: 'resource-status',
-        element: <ResourceStatus />,
+        element: (
+          <ChartEntranceContext.Provider value="brief">
+            <ResourceStatus />
+          </ChartEntranceContext.Provider>
+        ),
       },
       {
         path: 'revision-control',
