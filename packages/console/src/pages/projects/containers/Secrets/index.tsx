@@ -5,6 +5,7 @@
 
 import React, { useState, useRef } from 'react';
 import { merge, omit } from 'lodash';
+import { useMutation } from 'react-query';
 import { useDisclosure } from '@kubed/hooks';
 import { useParams, Link } from 'react-router-dom';
 import { Tooltip, notify } from '@kubed/components';
@@ -50,6 +51,18 @@ function Secrets(): JSX.Element {
         createSecretModal.close();
         notify.success(t('CREATE_SUCCESSFUL'));
         tableRef?.current?.refetch();
+      },
+    },
+  );
+  const defaultRegistryCreate = useMutation(
+    (draft: Record<string, any>) =>
+      secretStore.createProjectDefaultRegistry({ cluster, namespace }, draft),
+    {
+      onSuccess: selected => {
+        createSecretModal.close();
+        tableRef.current?.refetch();
+        if (selected) notify.success(t('CREATE_SUCCESSFUL'));
+        else notify.error(t('REGISTRY_DEFAULT_INCOMPLETE'));
       },
     },
   );
@@ -264,6 +277,13 @@ function Secrets(): JSX.Element {
   };
 
   const handleCreateSecret = (data: Record<string, any>) => {
+    if (
+      data.type === 'kubernetes.io/dockerconfigjson' &&
+      data.metadata.annotations?.['secret.kubesphere.io/is-default-class'] === 'true'
+    ) {
+      defaultRegistryCreate.mutate(data);
+      return;
+    }
     mutateSecretCreate({
       params: { cluster, namespace },
       data,
@@ -279,7 +299,7 @@ function Secrets(): JSX.Element {
           module="secrets"
           cluster={cluster}
           namespace={namespace}
-          confirmLoading={isCreateSecretLoading}
+          confirmLoading={isCreateSecretLoading || defaultRegistryCreate.isLoading}
           onOk={handleCreateSecret}
           onCancel={createSecretModal.close}
         />

@@ -110,3 +110,16 @@ export function validateData(draft: Draft): string | undefined {
       return 'IMAGE_REGISTRY_REQUIRED_DESC';
   }
 }
+
+export const registryDefault = 'secret.kubesphere.io/is-default-class';
+export const skipCertificate = 'secret.kubesphere.io/force-insecure';
+
+export function changeSecretType(draft: Draft, type: string): Draft {
+  const annotations = { ...draft.metadata.annotations };
+  delete annotations[registryDefault];
+  delete annotations[skipCertificate];
+  if (type === 'kubernetes.io/dockerconfigjson') annotations[skipCertificate] = 'true';
+  const next = { ...draft, type, data: {}, metadata: { ...draft.metadata, annotations } };
+  delete next.stringData;
+  return next;
+}

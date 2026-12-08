@@ -15,13 +15,21 @@ import {
   TabStep,
   Textarea,
 } from '@kubed/components';
-import { CreateModal, DescriptionField, FormPane, IdentityFields, HeaderAction } from './styles';
+import { CreateModal, StandardFieldWidth, FormPane, IdentityFields, HeaderAction } from './styles';
 import { CodeEditor } from '@kubed/code-editor';
 import { Icon, Pattern, roleStore, safeAtob, safeBtoa } from '@ks-console/shared';
 import Field from '../../../clusters/components/SecretSettings/ImagerRegistry/Wrapper';
 import DataEntries from './DataEntries';
 import RegistryFields from './RegistryFields';
-import { Draft, ResourceModule, initialDraft, parseDraft, typeLabels, validateData } from './model';
+import {
+  Draft,
+  ResourceModule,
+  changeSecretType,
+  initialDraft,
+  parseDraft,
+  typeLabels,
+  validateData,
+} from './model';
 
 const aliasKey = 'kubesphere.io/alias-name';
 const descriptionKey = 'kubesphere.io/description';
@@ -178,7 +186,7 @@ export default function ConfigResourceCreateModal({
           />
         </Field>
       </IdentityFields>
-      <DescriptionField>
+      <StandardFieldWidth>
         <Field label={t('DESCRIPTION')} desc={t('DESCRIPTION_DESC')}>
           <Textarea
             name={descriptionKey}
@@ -188,7 +196,7 @@ export default function ConfigResourceCreateModal({
             onChange={e => setAnnotation(descriptionKey, e.target.value)}
           />
         </Field>
-      </DescriptionField>
+      </StandardFieldWidth>
       {account && (
         <ProjectRole
           cluster={cluster}
@@ -215,9 +223,9 @@ export default function ConfigResourceCreateModal({
       },
     };
     return (
-      <Field label={t(label)}>
+      <Field required label={t(label)}>
         {multiline ? (
-          <Textarea {...props} rows={5} />
+          <Textarea {...props} rows={6} resize />
         ) : key === 'password' ? (
           <InputPassword {...props} type="password" autoComplete="new-password" />
         ) : (
@@ -234,41 +242,38 @@ export default function ConfigResourceCreateModal({
     return (
       <>
         {secret && !editing && (
-          <Field label={t('TYPE')} desc={t('SECRET_TYPE_DESC')}>
-            <Select
-              value={draft.type || 'Opaque'}
-              options={Object.entries(typeLabels).map(([value, label]) => ({
-                value,
-                label: t(label),
-              }))}
-              onChange={type => {
-                const next = { ...draft, type, data: {} };
-                delete next.stringData;
-                if (draft.type === 'kubernetes.io/dockerconfigjson' && draft.metadata.annotations) {
-                  const annotations = { ...draft.metadata.annotations };
-                  delete annotations['secret.kubesphere.io/force-insecure'];
-                  next.metadata = { ...draft.metadata, annotations };
-                }
-                setDraft(next);
-                setError('');
-              }}
-            />
-          </Field>
+          <StandardFieldWidth>
+            <Field label={t('TYPE')} desc={t('SECRET_TYPE_DESC')}>
+              <Select
+                showSearch
+                optionFilterProp="label"
+                value={draft.type || 'Opaque'}
+                options={Object.entries(typeLabels).map(([value, label]) => ({
+                  value,
+                  label: t(label),
+                }))}
+                onChange={type => {
+                  setDraft(changeSecretType(draft, type));
+                  setError('');
+                }}
+              />
+            </Field>
+          </StandardFieldWidth>
         )}
         {draft.type === 'kubernetes.io/tls' ? (
-          <>
+          <StandardFieldWidth>
             {secretField('tls.crt', 'CERTIFICATE', true)}
             {secretField('tls.key', 'PRIVATE_KEY_TCAP', true)}
-          </>
+          </StandardFieldWidth>
         ) : draft.type === 'kubernetes.io/basic-auth' ? (
-          <>
+          <StandardFieldWidth>
             {secretField('username', 'USERNAME')}
             {secretField('password', 'PASSWORD')}
-          </>
+          </StandardFieldWidth>
         ) : (
           <>
             {registry && (
-              <div hidden={editing}>
+              <div className="registry-fields" hidden={editing} style={{ marginBottom: 12 }}>
                 <RegistryFields cluster={cluster} draft={draft} onChange={setDraft} />
               </div>
             )}

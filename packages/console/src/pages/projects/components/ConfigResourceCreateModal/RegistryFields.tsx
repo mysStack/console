@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { Button, Col, Input, InputPassword, Row } from '@kubed/components';
+import { Alert, Button, Checkbox, Input, InputPassword, Switch } from '@kubed/components';
 import { safeAtob, safeBtoa, secretStore } from '@ks-console/shared';
 import Field from '../../../clusters/components/SecretSettings/ImagerRegistry/Wrapper';
 import SchemeInput from '../../../clusters/components/SchemeInput';
+import { IdentityFields, PasswordValidation, DefaultRegistryOption } from './styles';
+import { registryDefault, skipCertificate } from './model';
 import type { Draft } from './model';
 
 function readRegistry(draft: Draft) {
@@ -35,9 +37,7 @@ export default function RegistryFields({
     setFields(next);
     setMessage('');
     const { url, username, password, email } = next;
-    const annotations = { ...draft.metadata.annotations };
-    if (url.startsWith('http://')) annotations['secret.kubesphere.io/force-insecure'] = 'true';
-    else delete annotations['secret.kubesphere.io/force-insecure'];
+
     const data = { ...draft.data };
     const stringData = { ...draft.stringData };
     delete stringData['.dockerconfigjson'];
@@ -59,7 +59,19 @@ export default function RegistryFields({
       ...draft,
       data,
       ...(draft.stringData ? { stringData } : {}),
-      metadata: { ...draft.metadata, annotations },
+    });
+  }
+  function option(key: string, checked: boolean) {
+    setMessage('');
+    onChange({
+      ...draft,
+      metadata: {
+        ...draft.metadata,
+        annotations: {
+          ...draft.metadata.annotations,
+          [key]: String(checked),
+        },
+      },
     });
   }
   async function verify() {
@@ -82,48 +94,65 @@ export default function RegistryFields({
   }
   return (
     <>
-      <Row>
-        <Col span={6}>
-          <Field label={t('REGISTRY_ADDRESS_TCAP')}>
+      <IdentityFields>
+        <div>
+          <Field required label={t('REGISTRY_ADDRESS_TCAP')} desc={t('REGISTRY_ADDRESS_TIP')}>
             <SchemeInput value={fields.url} onChange={(v: string) => change('url', v)} />
           </Field>
-        </Col>
-        <Col span={6}>
-          <Field label={t('USERNAME')}>
-            <Input
-              name="registryUsername"
-              value={fields.username || ''}
-              autoComplete="off"
-              onChange={e => change('username', e.target.value)}
-            />
-          </Field>
-        </Col>
-      </Row>
-      <Row>
-        <Col span={6}>
-          <Field label={t('EMAIL')}>
-            <Input
-              name="registryEmail"
-              value={fields.email || ''}
-              onChange={e => change('email', e.target.value)}
-            />
-          </Field>
-        </Col>
-        <Col span={6}>
-          <Field label={t('PASSWORD')}>
+          <Checkbox
+            name="skipCertificate"
+            checked={draft.metadata.annotations?.[skipCertificate] === 'true'}
+            label={t('REGISTRY_SKIP_CERTIFICATE')}
+            onChange={e => option(skipCertificate, e.target.checked)}
+          />
+        </div>
+        <Field required label={t('USERNAME')}>
+          <Input
+            name="registryUsername"
+            value={fields.username || ''}
+            autoComplete="off"
+            onChange={e => change('username', e.target.value)}
+          />
+        </Field>
+        <Field label={t('EMAIL')}>
+          <Input
+            name="registryEmail"
+            value={fields.email || ''}
+            onChange={e => change('email', e.target.value)}
+          />
+        </Field>
+        <Field required label={t('PASSWORD')}>
+          <PasswordValidation>
             <InputPassword
+              type="password"
               name="registryPassword"
               autoComplete="new-password"
               value={fields.password || ''}
               onChange={e => change('password', e.target.value)}
             />
-          </Field>
-        </Col>
-      </Row>
-      <Button loading={checking} onClick={verify}>
-        {t('VALIDATE')}
-      </Button>{' '}
-      {message && <span role="status">{message}</span>}
+            <Button loading={checking} onClick={verify}>
+              {t('VALIDATE')}
+            </Button>
+          </PasswordValidation>
+        </Field>
+      </IdentityFields>
+      <DefaultRegistryOption>
+        <Switch
+          id="default-registry"
+          checked={draft.metadata.annotations?.[registryDefault] === 'true'}
+          onChange={v => option(registryDefault, v)}
+        />
+        <div>
+          <label htmlFor="default-registry">{t('SET_AS_DEFAULT')}</label>
+          <div className="desc">{t('SET_AS_DEFAULT_REGISTRY_DESC')}</div>
+        </div>
+      </DefaultRegistryOption>
+      <Alert
+        showIcon={false}
+        type={message && message !== t('REGISTRY_SECRET_VER_SUC') ? 'error' : 'info'}
+      >
+        {message || t('IMAGE_REGISTRY_VALIDATE_TIP')}
+      </Alert>
     </>
   );
 }

@@ -50,7 +50,7 @@ export default function DataEntries({
   }
   if (!editing)
     return (
-      <Field label={t('DATA')}>
+      <Field label={t('DATA')} required={secret}>
         <DataList
           value={data}
           module={secret ? 'secrets' : 'configmaps'}

@@ -4,6 +4,8 @@
  */
 
 module.exports = {
+  REGISTRY_SKIP_CERTIFICATE: '略過憑證驗證',
+  REGISTRY_DEFAULT_INCOMPLETE: '保密字典已建立，請確認專案的預設映像倉庫。',
   // Navigation pane
   CONFIGURATION: '配置',
   // Banner

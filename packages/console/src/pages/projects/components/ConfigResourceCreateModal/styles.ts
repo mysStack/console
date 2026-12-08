@@ -23,9 +23,11 @@ export const HeaderAction = styled.div`
 `;
 
 export const FormPane = styled.div`
-  /* Keep the footer in place between steps and let long forms scroll. */
-  height: min(500px, calc(100vh - 222px));
-  height: min(500px, calc(100dvh - 222px));
+  /* Short steps share a baseline. Longer forms grow up to the available viewport. */
+  min-height: min(500px, calc(100vh - 222px));
+  max-height: calc(100vh - 222px);
+  min-height: min(500px, calc(100dvh - 222px));
+  max-height: calc(100dvh - 222px);
   box-sizing: border-box;
   overflow: auto;
   padding: 20px 20px 48px;
@@ -52,9 +54,45 @@ export const IdentityFields = styled.div`
   }
 `;
 
-export const DescriptionField = styled.div`
+export const StandardFieldWidth = styled.div`
+  & + &,
+  & + .wrapper,
+  & + .registry-fields {
+    margin-top: 12px;
+  }
+
   .control > :first-child {
     width: 100%;
     max-width: 455px;
+  }
+`;
+
+export const PasswordValidation = styled.div`
+  display: flex;
+  .input-wrapper {
+    flex: 1;
+    min-width: 0;
+    border-radius: 4px 0 0 4px;
+  }
+  button {
+    border-radius: 0 4px 4px 0;
+    margin-left: -1px;
+  }
+`;
+
+export const DefaultRegistryOption = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid #ccd3db;
+  border-radius: 4px;
+  margin: 4px 0 20px;
+  label {
+    font-weight: 600;
+  }
+  .desc {
+    margin-top: 4px;
+    line-height: 20px;
   }
 `;

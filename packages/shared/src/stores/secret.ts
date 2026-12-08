@@ -10,6 +10,9 @@ import type { FormattedSecret, OriginalSecret } from '../types';
 import { request, getOriginData, getBaseInfo, safeAtob, parser } from '../utils';
 import { SECRET_METADATA_ACCEPT, toSecretNameList } from './secretNameList';
 
+import { createDefaultRegistry, defaultRegistryKey } from './createDefaultRegistry';
+import type { PathParams } from '../types';
+
 const module = 'secrets';
 
 const secretDataParser = (data: OriginalSecret) => {
@@ -84,6 +87,44 @@ const store = {
   module,
   mapper,
   validateImageRegistrySecret,
+  createProjectDefaultRegistry: (params: PathParams, draft: Record<string, any>) => {
+    const headers = { Accept: 'application/json;as=PartialObjectMetadata;g=meta.k8s.io;v=v1' };
+    return createDefaultRegistry({
+      create: async () => {
+        const metadata = {
+          ...draft.metadata,
+          annotations: { ...draft.metadata.annotations, [defaultRegistryKey]: 'false' },
+        };
+        const result: any = await request.post(
+          getListUrl(params),
+          { ...draft, metadata },
+          { headers },
+        );
+        return result.metadata;
+      },
+      list: async () => {
+        const result: any = await request.get(getListUrl(params), {
+          params: { fieldSelector: 'type=kubernetes.io/dockerconfigjson' },
+          headers: { Accept: SECRET_METADATA_ACCEPT },
+        });
+        return result.items.map((item: any) => item.metadata);
+      },
+      mark: async ({ name, uid, resourceVersion }, enabled) => {
+        const result: any = await BaseStore.patch(
+          { ...params, name },
+          {
+            metadata: {
+              uid,
+              resourceVersion,
+              annotations: { [defaultRegistryKey]: String(enabled) },
+            },
+          },
+          { headers },
+        );
+        return result.metadata;
+      },
+    });
+  },
   /** Fetch only Secret metadata names; never maps or decodes Secret.data. */
   fetchNameListByK8s: async ({ cluster, namespace, ...params }: any = {}): Promise<string[]> => {
     const result: any = await request.get(getListUrl({ cluster, namespace, module }), {

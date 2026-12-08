@@ -4,6 +4,9 @@
  */
 
 module.exports = {
+  REGISTRY_SKIP_CERTIFICATE: 'Omitir la verificación del certificado',
+  REGISTRY_DEFAULT_INCOMPLETE:
+    'Se creó el secreto. Compruebe el registro predeterminado del proyecto.',
   // Navigation pane
   CONFIGURATION: 'Configuration',
   // Banner
