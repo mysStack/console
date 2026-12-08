@@ -7,17 +7,15 @@ import { useQuery } from 'react-query';
 import yaml from 'js-yaml';
 import {
   Button,
-  Col,
   Input,
   InputPassword,
-  Modal,
-  Row,
   Select,
   Steps,
   Switch,
   TabStep,
   Textarea,
 } from '@kubed/components';
+import { CreateModal, DescriptionField, FormPane, IdentityFields, HeaderAction } from './styles';
 import { CodeEditor } from '@kubed/code-editor';
 import { Icon, Pattern, roleStore, safeAtob, safeBtoa } from '@ks-console/shared';
 import Field from '../../../clusters/components/SecretSettings/ImagerRegistry/Wrapper';
@@ -29,7 +27,6 @@ const aliasKey = 'kubesphere.io/alias-name';
 const descriptionKey = 'kubesphere.io/description';
 const roleKey = 'iam.kubesphere.io/role';
 const labels = { secrets: 'SECRET', configmaps: 'CONFIGMAP', serviceaccounts: 'SERVICE_ACCOUNT' };
-const icons = { secrets: 'key', configmaps: 'hammer', serviceaccounts: 'client' };
 
 interface Props {
   module: ResourceModule;
@@ -159,40 +156,39 @@ export default function ConfigResourceCreateModal({
 
   const basic = (
     <>
-      <Row>
-        <Col span={6}>
-          <Field required label={t('NAME')} desc={t('NAME_DESC')}>
-            <Input
-              name="metadata.name"
-              autoFocus
-              maxLength={63}
-              value={draft.metadata.name}
-              onChange={e =>
-                setDraft({ ...draft, metadata: { ...draft.metadata, name: e.target.value } })
-              }
-            />
-          </Field>
-        </Col>
-        <Col span={6}>
-          <Field label={t('ALIAS')}>
-            <Input
-              name={aliasKey}
-              maxLength={63}
-              value={annotations[aliasKey] || ''}
-              onChange={e => setAnnotation(aliasKey, e.target.value)}
-            />
-          </Field>
-        </Col>
-      </Row>
-      <Field label={t('DESCRIPTION')}>
-        <Textarea
-          name={descriptionKey}
-          maxLength={256}
-          rows={3}
-          value={annotations[descriptionKey] || ''}
-          onChange={e => setAnnotation(descriptionKey, e.target.value)}
-        />
-      </Field>
+      <IdentityFields>
+        <Field required label={t('NAME')} desc={t('NAME_DESC')}>
+          <Input
+            name="metadata.name"
+            autoFocus
+            maxLength={63}
+            value={draft.metadata.name}
+            onChange={e =>
+              setDraft({ ...draft, metadata: { ...draft.metadata, name: e.target.value } })
+            }
+          />
+        </Field>
+
+        <Field label={t('ALIAS')} desc={t('CONFIG_CREATE_ALIAS_RULE')}>
+          <Input
+            name={aliasKey}
+            maxLength={63}
+            value={annotations[aliasKey] || ''}
+            onChange={e => setAnnotation(aliasKey, e.target.value)}
+          />
+        </Field>
+      </IdentityFields>
+      <DescriptionField>
+        <Field label={t('DESCRIPTION')} desc={t('DESCRIPTION_DESC')}>
+          <Textarea
+            name={descriptionKey}
+            maxLength={256}
+            rows={2}
+            value={annotations[descriptionKey] || ''}
+            onChange={e => setAnnotation(descriptionKey, e.target.value)}
+          />
+        </Field>
+      </DescriptionField>
       {account && (
         <ProjectRole
           cluster={cluster}
@@ -299,11 +295,31 @@ export default function ConfigResourceCreateModal({
   }
   const codeMode = yamlText !== null;
   const title = t('CREATE_NAME', { name: t(labels[module]) });
+  const pane = (content: React.ReactNode) => (
+    <FormPane>
+      {content}
+      {error && (
+        <div role="alert" style={{ marginTop: 12, color: '#c4382a' }}>
+          {error}
+        </div>
+      )}
+    </FormPane>
+  );
   return (
-    <Modal
+    <CreateModal
       visible
       width={960}
-      titleIcon={<Icon name={icons[module]} size={20} />}
+      headerExtra={
+        <HeaderAction>
+          <Switch
+            variant="button"
+            label={t('EDIT_YAML')}
+            disabled={editing || confirmLoading}
+            checked={codeMode}
+            onChange={toggleYaml}
+          />
+        </HeaderAction>
+      }
       title={title}
       onCancel={onCancel}
       footer={
@@ -332,48 +348,32 @@ export default function ConfigResourceCreateModal({
         </>
       }
     >
-      <div style={{ padding: '16px 24px', maxHeight: '68vh', overflowY: 'auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
-          <Switch
-            variant="button"
-            label={t('EDIT_YAML')}
-            disabled={editing || confirmLoading}
-            checked={codeMode}
-            onChange={toggleYaml}
-          />
-        </div>
-        {codeMode ? (
-          <CodeEditor mode="yaml" value={yamlText || ''} onChange={setYamlText} />
-        ) : account ? (
-          basic
-        ) : (
-          <Steps active={step} variant="tab">
-            <TabStep
-              label={t('BASIC_INFORMATION')}
-              icon={<Icon name="pen" size={24} />}
-              description={t('NOT_SET')}
-              progressDescription={t('CURRENT')}
-              completedDescription={t('FINISHED')}
-            >
-              {basic}
-            </TabStep>
-            <TabStep
-              label={t('DATA_SETTINGS')}
-              icon={<Icon name={icons[module]} size={24} />}
-              description={t('NOT_SET')}
-              progressDescription={t('CURRENT')}
-              completedDescription={t('FINISHED')}
-            >
-              {dataFields()}
-            </TabStep>
-          </Steps>
-        )}
-        {error && (
-          <div role="alert" style={{ marginTop: 12, color: '#c4382a' }}>
-            {error}
-          </div>
-        )}
-      </div>
-    </Modal>
+      {codeMode ? (
+        pane(<CodeEditor mode="yaml" value={yamlText || ''} onChange={setYamlText} />)
+      ) : account ? (
+        pane(basic)
+      ) : (
+        <Steps active={step} variant="tab">
+          <TabStep
+            label={t('BASIC_INFORMATION')}
+            icon={<Icon name="appcenter" size={40} />}
+            description={t('NOT_SET')}
+            progressDescription={t('CURRENT')}
+            completedDescription={t('FINISHED')}
+          >
+            {pane(basic)}
+          </TabStep>
+          <TabStep
+            label={t('DATA_SETTINGS')}
+            icon={<Icon name="appcenter" size={40} />}
+            description={t('NOT_SET')}
+            progressDescription={t('CURRENT')}
+            completedDescription={t('FINISHED')}
+          >
+            {pane(dataFields())}
+          </TabStep>
+        </Steps>
+      )}
+    </CreateModal>
   );
 }
