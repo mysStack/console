@@ -4,6 +4,10 @@
  */
 
 module.exports = {
+  CONFIG_CREATE_ALIAS_RULE:
+    '别名可包含字母、数字、汉字和连字符，不能以连字符开头或结尾，最长 63 个字符。',
+  CONFIG_DATA_KEY_RULE:
+    '键可包含字母、数字、点、下划线和连字符，最长 253 个字符，不能使用单个点或以两个点开头。',
   // 工作区
   'Please select workspace': '请选择工作区',
   'workspaces found': '共找到 {count} 个工作区',

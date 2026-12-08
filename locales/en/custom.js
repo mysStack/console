@@ -4,6 +4,10 @@
  */
 
 module.exports = {
+  CONFIG_CREATE_ALIAS_RULE:
+    'Use up to 63 letters, digits, Chinese characters, or hyphens. Start and end with a letter, digit, or Chinese character.',
+  CONFIG_DATA_KEY_RULE:
+    'Use up to 253 letters, digits, dots, underscores, or hyphens. A single dot and keys starting with two dots are invalid.',
   // Workspaces
   'Please select workspace': 'Please select a workspace',
   'workspaces found': '{count} workspaces found',

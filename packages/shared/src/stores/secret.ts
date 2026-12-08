@@ -55,7 +55,7 @@ const validateImageRegistrySecret = async ({
   namespace,
   name,
 }: any): Promise<any> => {
-  const url = ` kapis/resources.kubesphere.io/v1alpha3${getPath({
+  const url = `kapis/resources.kubesphere.io/v1alpha3${getPath({
     namespace,
     cluster,
   })}/registrysecrets/${name}/verify`;

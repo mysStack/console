@@ -18,7 +18,6 @@ import {
   formatTime,
   secretStore,
   useActionMenu,
-  useV3action,
   getDisplayName,
   useCommonActions,
 } from '@ks-console/shared';
@@ -26,6 +25,7 @@ import type { FormattedSecret } from '@ks-console/shared';
 
 import { NAME, SECRET_TYPES } from '../../../clusters/containers/Configuration/Secrets/constants';
 import { SecretEditModal as SecretSettingEditModal } from '../../../clusters/components';
+import ConfigResourceCreateModal from '../../components/ConfigResourceCreateModal';
 
 import {
   FedManagedIcon,
@@ -34,15 +34,25 @@ import {
 } from '../../../clusters/containers/Configuration/Secrets/styles';
 
 function Secrets(): JSX.Element {
-  const { module, getDocsUrl, usePutMutation } = secretStore;
+  const { module, getDocsUrl, usePostMutation, usePutMutation } = secretStore;
   const params = useParams<'cluster' | 'namespace' | 'workspace'>();
   const { cluster, namespace, workspace } = params;
   const projectPrefix = `${workspace ? `/${workspace}` : ''}/clusters/${cluster}/projects`;
-  const createAction = useV3action();
   const docUrl = getDocsUrl();
   const tableRef = useRef<TableRef<FormattedSecret>>(null);
   const secretSettingEditModal = useDisclosure();
+  const createSecretModal = useDisclosure();
   const [activeRecord, setActiveRecord] = useState<FormattedSecret>();
+  const { mutate: mutateSecretCreate, isLoading: isCreateSecretLoading } = usePostMutation(
+    {},
+    {
+      onSuccess: () => {
+        createSecretModal.close();
+        notify.success(t('CREATE_SUCCESSFUL'));
+        tableRef?.current?.refetch();
+      },
+    },
+  );
   const { mutate: mutateSecretSettingEdit, isLoading: isEditSecretLoading } = usePutMutation(
     {},
     {
@@ -136,17 +146,7 @@ function Secrets(): JSX.Element {
           color: 'secondary',
           shadow: true,
         },
-        onClick: () =>
-          createAction.open({
-            action: 'secret.create',
-            v3Module: 'secret',
-            v3StoreParams: module,
-            module,
-            cluster,
-            namespace,
-            workspace,
-            success: callback,
-          }),
+        onClick: createSecretModal.open,
       },
     ],
   });
@@ -263,10 +263,27 @@ function Secrets(): JSX.Element {
     setActiveRecord(undefined);
   };
 
+  const handleCreateSecret = (data: Record<string, any>) => {
+    mutateSecretCreate({
+      params: { cluster, namespace },
+      data,
+    });
+  };
+
   return (
     <>
       <ListPage banner={banner} table={table} store={secretStore} hasNamespaceSelector />
-      {createAction.render()}
+      {namespace && createSecretModal.isOpen && (
+        <ConfigResourceCreateModal
+          key={`${cluster}/${namespace}`}
+          module="secrets"
+          cluster={cluster}
+          namespace={namespace}
+          confirmLoading={isCreateSecretLoading}
+          onOk={handleCreateSecret}
+          onCancel={createSecretModal.close}
+        />
+      )}
       {activeRecord && secretSettingEditModal.isOpen && (
         <SecretSettingEditModal
           visible={true}

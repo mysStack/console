@@ -16,7 +16,6 @@ import {
   ListPage,
   formatTime,
   useActionMenu,
-  useV3action,
   getDisplayName,
   useCommonActions,
   serviceAccountStore,
@@ -24,6 +23,7 @@ import {
 import type { FormattedServiceAccount } from '@ks-console/shared';
 
 import { NAME } from './constants';
+import ConfigResourceCreateModal from '../../../../projects/components/ConfigResourceCreateModal';
 import ModifyServiceAccountRole from './ModifyRole';
 import ServiceAccountCreateModal from './ServiceAccountCreateModal';
 
@@ -38,7 +38,6 @@ function ServiceAccounts({ workspace: workspaceProp }: Props = {}): JSX.Element 
   const workspace = workspaceProp ?? routeWorkspace;
   const projectPrefix = `${workspace ? `/${workspace}` : ''}/clusters/${cluster}/projects`;
   const tableRef = useRef<TableRef<FormattedServiceAccount>>(null);
-  const createAction = useV3action();
   const docUrl = getDocsUrl();
   const serviceAccountCreateModal = useDisclosure();
   const modifyServiceAccountRoleModal = useDisclosure();
@@ -104,19 +103,7 @@ function ServiceAccounts({ workspace: workspaceProp }: Props = {}): JSX.Element 
           color: 'secondary',
           shadow: true,
         },
-        onClick: () =>
-          namespace
-            ? createAction.open({
-                action: 'serviceaccount.create',
-                v3Module: 'serviceaccount',
-                v3StoreParams: module,
-                module,
-                cluster,
-                namespace,
-                workspace,
-                success: callback,
-              })
-            : serviceAccountCreateModal.open(),
+        onClick: serviceAccountCreateModal.open,
       },
     ],
   });
@@ -262,7 +249,7 @@ function ServiceAccounts({ workspace: workspaceProp }: Props = {}): JSX.Element 
 
   const handleCreate = (data: Record<string, any>) => {
     mutateServiceAccountCreate({
-      params: { cluster, namespace: data.metadata?.namespace },
+      params: { cluster, namespace: namespace || data.metadata?.namespace },
       data,
     });
   };
@@ -283,8 +270,18 @@ function ServiceAccounts({ workspace: workspaceProp }: Props = {}): JSX.Element 
           namespace ? () => serviceAccountStore.getResourceUrl({ cluster, namespace }) : undefined
         }
       />
-      {createAction.render()}
-      {serviceAccountCreateModal.isOpen && (
+      {serviceAccountCreateModal.isOpen && namespace && (
+        <ConfigResourceCreateModal
+          key={`${cluster}/${namespace}`}
+          module="serviceaccounts"
+          cluster={cluster}
+          namespace={namespace}
+          confirmLoading={isCreateLoading}
+          onOk={handleCreate}
+          onCancel={serviceAccountCreateModal.close}
+        />
+      )}
+      {serviceAccountCreateModal.isOpen && !namespace && (
         <ServiceAccountCreateModal
           visible={true}
           cluster={cluster}

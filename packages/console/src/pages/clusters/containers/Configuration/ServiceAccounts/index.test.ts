@@ -13,8 +13,7 @@ test('ServiceAccount list uses native ListPage and shared store', () => {
 
 test('project-scoped ServiceAccount list filters by the route namespace', () => {
   assert.match(source, /getTableUrl/);
-  assert.match(source, /action: 'serviceaccount\.create'/);
-  assert.match(source, /v3Module: 'serviceaccount'/);
-  assert.match(source, /namespace,\s*workspace,\s*success: callback/);
+  assert.match(source, /module="serviceaccounts"/);
+  assert.match(source, /namespace=\{namespace\}/);
   assert.match(source, /namespace/);
 });
