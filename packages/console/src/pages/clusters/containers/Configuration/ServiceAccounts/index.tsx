@@ -16,6 +16,7 @@ import {
   ListPage,
   formatTime,
   useActionMenu,
+  useV3action,
   getDisplayName,
   useCommonActions,
   serviceAccountStore,
@@ -37,6 +38,7 @@ function ServiceAccounts({ workspace: workspaceProp }: Props = {}): JSX.Element 
   const workspace = workspaceProp ?? routeWorkspace;
   const projectPrefix = `${workspace ? `/${workspace}` : ''}/clusters/${cluster}/projects`;
   const tableRef = useRef<TableRef<FormattedServiceAccount>>(null);
+  const createAction = useV3action();
   const docUrl = getDocsUrl();
   const serviceAccountCreateModal = useDisclosure();
   const modifyServiceAccountRoleModal = useDisclosure();
@@ -102,7 +104,19 @@ function ServiceAccounts({ workspace: workspaceProp }: Props = {}): JSX.Element 
           color: 'secondary',
           shadow: true,
         },
-        onClick: serviceAccountCreateModal.open,
+        onClick: () =>
+          namespace
+            ? createAction.open({
+                action: 'serviceaccount.create',
+                v3Module: 'serviceaccount',
+                v3StoreParams: module,
+                module,
+                cluster,
+                namespace,
+                workspace,
+                success: callback,
+              })
+            : serviceAccountCreateModal.open(),
       },
     ],
   });
@@ -269,6 +283,7 @@ function ServiceAccounts({ workspace: workspaceProp }: Props = {}): JSX.Element 
           namespace ? () => serviceAccountStore.getResourceUrl({ cluster, namespace }) : undefined
         }
       />
+      {createAction.render()}
       {serviceAccountCreateModal.isOpen && (
         <ServiceAccountCreateModal
           visible={true}

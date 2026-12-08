@@ -16,6 +16,7 @@ import {
   ListPage,
   formatTime,
   useActionMenu,
+  useV3action,
   getDisplayName,
   configMapStore,
   useCommonActions,
@@ -24,28 +25,17 @@ import type { FormattedConfigMap } from '@ks-console/shared';
 
 import { NAME } from '../../../clusters/containers/Configuration/Configmaps/constants';
 import { ConfigMapEditModal } from '../../../clusters/components';
-import ConfigResourceCreateModal from '../../components/ConfigResourceCreateModal';
 
 function ConfigMaps(): JSX.Element {
-  const { module, getDocsUrl, usePostMutation, usePutMutation } = configMapStore;
+  const { module, getDocsUrl, usePutMutation } = configMapStore;
   const params = useParams<'cluster' | 'namespace' | 'workspace'>();
-  const { cluster = '', workspace } = params;
+  const { cluster = '', namespace, workspace } = params;
   const projectPrefix = `${workspace ? `/${workspace}` : ''}/clusters/${cluster}/projects`;
   const tableRef = useRef<TableRef<FormattedConfigMap>>(null);
+  const createAction = useV3action();
   const docUrl = getDocsUrl();
-  const createConfigMapModal = useDisclosure();
   const configMapEditModal = useDisclosure();
   const [activeRecord, setActiveRecord] = useState<FormattedConfigMap>();
-  const { mutate: mutateConfigMapCreate, isLoading: isCreateConfigMapLoading } = usePostMutation(
-    {},
-    {
-      onSuccess: () => {
-        createConfigMapModal.close();
-        notify.success(t('CREATE_SUCCESSFUL'));
-        tableRef?.current?.refetch();
-      },
-    },
-  );
   const { mutate: mutateConfigMapSettingEdit, isLoading: isEditConfigMapLoading } = usePutMutation(
     {},
     {
@@ -155,7 +145,17 @@ function ConfigMaps(): JSX.Element {
           color: 'secondary',
           shadow: true,
         },
-        onClick: createConfigMapModal.open,
+        onClick: () =>
+          createAction.open({
+            action: 'configmap.create',
+            v3Module: 'configmap',
+            v3StoreParams: module,
+            module,
+            cluster,
+            namespace,
+            workspace,
+            success: callback,
+          }),
       },
     ],
   });
@@ -234,27 +234,10 @@ function ConfigMaps(): JSX.Element {
     setActiveRecord(undefined);
   };
 
-  const handleCreateConfigMap = (data: Record<string, any>) => {
-    mutateConfigMapCreate({
-      params: { cluster, namespace: data.metadata?.namespace },
-      data,
-    });
-  };
-
   return (
     <>
       <ListPage banner={banner} table={table} store={configMapStore} hasNamespaceSelector />
-      {createConfigMapModal.isOpen && (
-        <ConfigResourceCreateModal
-          module="configmaps"
-          visible={true}
-          cluster={cluster}
-          workspace={workspace}
-          confirmLoading={isCreateConfigMapLoading}
-          onOk={handleCreateConfigMap}
-          onCancel={createConfigMapModal.close}
-        />
-      )}
+      {createAction.render()}
       {configMapEditModal.isOpen && activeRecord && (
         <ConfigMapEditModal
           visible={true}
