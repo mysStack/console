@@ -10,6 +10,13 @@ export const RegistryModal = styled(Modal)`
     padding: 20px;
     max-height: calc(100dvh - 158px);
     overflow: auto;
+
+    > .wrapper:last-child {
+      margin-bottom: 0;
+    }
+    .item .icon > svg {
+      display: block;
+    }
   }
 
   .kubed-modal-close {
@@ -46,7 +53,8 @@ export const RegistryForm = styled.div`
   }
 
   ${IdentityFields} {
-    row-gap: 6px;
+    row-gap: 4px;
+    margin-bottom: 14px;
     .input-wrapper {
       height: 32px;
     }

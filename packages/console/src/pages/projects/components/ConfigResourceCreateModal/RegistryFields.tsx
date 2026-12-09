@@ -44,13 +44,17 @@ export default function RegistryFields({
     const stringData = { ...draft.stringData };
     delete stringData['.dockerconfigjson'];
     if (url || username || password || email) {
-      const auths = { ...original.auths };
-      delete auths[firstUrl];
       const entry = { ...initial, username, password, email };
       if (username !== initial.username || password !== initial.password) {
         entry.auth = username && password ? safeBtoa(username + ':' + password) : undefined;
       }
-      auths[url] = entry;
+      // Keep the displayed registry first when reopening a multi-registry Secret.
+      const auths = {
+        [url]: entry,
+        ...Object.fromEntries(
+          Object.entries(original.auths || {}).filter(([host]) => host !== firstUrl),
+        ),
+      };
       data['.dockerconfigjson'] = safeBtoa(JSON.stringify({ ...original, auths }));
     } else delete data['.dockerconfigjson'];
     onChange({
