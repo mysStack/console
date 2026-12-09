@@ -4,9 +4,13 @@
  */
 
 import styled from 'styled-components';
-import { Form, Modal } from '@kubed/components';
+import { ConfigurationDialog } from '../configurationDialog';
+import { Form } from '@kubed/components';
 
-export const StyledModal = styled(Modal)`
+export const StyledModal = styled(ConfigurationDialog)`
+  .kubed-modal-footer {
+    background: #f9fbfd;
+  }
   .kubed-modal-body {
     position: relative;
     padding-bottom: 60px;

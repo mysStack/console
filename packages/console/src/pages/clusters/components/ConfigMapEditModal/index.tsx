@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useState, useRef } from 'react';
+import { Pen } from '@kubed/icons';
 import { OriginalConfigMap, FormattedConfigMap } from '@ks-console/shared';
 
 import { useCacheStore as useStore } from '@ks-console/shared';
@@ -83,7 +84,7 @@ function ConfigMapEditModal({
     <StyledModal
       width={960}
       title={t('EDIT_SETTINGS')}
-      icon="pen"
+      titleIcon={<Pen size={20} />}
       onOk={handleOk}
       okText={t('CONFIGURATION_DIALOG_OK')}
       onCancel={handleCancelModal}

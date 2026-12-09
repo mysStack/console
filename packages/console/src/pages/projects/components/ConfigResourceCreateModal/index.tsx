@@ -69,14 +69,21 @@ function ProjectRole({
     },
   );
   return (
-    <Field label={t('PROJECT_ROLE_SI')} desc={t('SERVICE_ACCOUNT_PROJECT_ROLE_DESC')}>
+    <Field label={t('PROJECT_ROLE_SI')} desc={t('SELECT_PROJECT_ROLE_DESC')}>
       <Select
         allowClear
         loading={isLoading}
         value={value || undefined}
         onChange={role => onChange(role || '')}
-        options={roles.map(({ name }: { name: string }) => ({ label: name, value: name }))}
-      />
+        optionLabelProp="value"
+      >
+        {roles.map(({ name, description }: { name: string; description?: string }) => (
+          <Select.Option key={name} value={name}>
+            <strong>{name}</strong>
+            {description && <div>{t(description)}</div>}
+          </Select.Option>
+        ))}
+      </Select>
     </Field>
   );
 }
@@ -198,12 +205,14 @@ export default function ConfigResourceCreateModal({
         </Field>
       </StandardFieldWidth>
       {account && (
-        <ProjectRole
-          cluster={cluster}
-          namespace={namespace}
-          value={annotations[roleKey]}
-          onChange={v => setAnnotation(roleKey, v)}
-        />
+        <StandardFieldWidth>
+          <ProjectRole
+            cluster={cluster}
+            namespace={namespace}
+            value={annotations[roleKey]}
+            onChange={v => setAnnotation(roleKey, v)}
+          />
+        </StandardFieldWidth>
       )}
     </>
   );

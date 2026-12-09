@@ -7,14 +7,18 @@ import React, { useEffect, useState, useRef } from 'react';
 import { Pen } from '@kubed/icons';
 import styled from 'styled-components';
 import { useCacheStore as useStore } from '@ks-console/shared';
-import { useForm, ActionConfirm, Modal } from '@kubed/components';
+import { useForm, ActionConfirm } from '@kubed/components';
 
 import { OriginalSecret, FormattedSecret } from '@ks-console/shared';
 
+import { ConfigurationDialog } from '../configurationDialog';
 import SecretSettings from '../SecretSettings';
 import RegistryEditModal from './RegistryEditModal';
 
-const StyledModal = styled(Modal)`
+const StyledModal = styled(ConfigurationDialog)`
+  .kubed-modal-footer {
+    background: #f9fbfd;
+  }
   .kubed-modal-body {
     padding: 20px;
 

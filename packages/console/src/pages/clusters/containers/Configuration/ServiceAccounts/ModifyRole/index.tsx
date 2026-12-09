@@ -6,8 +6,9 @@
 import React from 'react';
 import { Icon, roleStore } from '@ks-console/shared';
 import styled from 'styled-components';
+import { ConfigurationDialog } from '../../../../components/configurationDialog';
 import { useQuery } from 'react-query';
-import { Form, FormItem, Modal, Select, Text, useForm } from '@kubed/components';
+import { Form, FormItem, Select, Text, useForm } from '@kubed/components';
 
 import type {
   FormattedRole,
@@ -16,7 +17,7 @@ import type {
 } from '@ks-console/shared';
 
 interface EditMemberRoleFormValues {
-  roleRef: string;
+  metadata: { annotations: { 'iam.kubesphere.io/role'?: string } };
 }
 
 interface Props {
@@ -68,25 +69,34 @@ function ModifyServiceAccountRole({
   );
 
   return (
-    <Modal
+    <ConfigurationDialog
       width={600}
       visible={visible}
       titleIcon={<Icon name="client" size={20} />}
       title={t('CHANGE_ROLE')}
       confirmLoading={confirmLoading}
       onCancel={onCancel}
+      okButtonProps={{ shadow: false }}
       onOk={handleOk}
-      bodyStyle={{ padding: '20px' }}
+      bodyStyle={{ padding: '20px 20px 8px' }}
     >
       <Form
         form={form}
         initialValues={initialValue}
-        onFinish={(data: EditMemberRoleFormValues) => onOk?.(data)}
+        onFinish={(data: EditMemberRoleFormValues) => {
+          if (
+            data.metadata.annotations['iam.kubesphere.io/role'] ===
+            initialValue?.metadata.annotations?.['iam.kubesphere.io/role']
+          ) {
+            onCancel();
+          } else {
+            onOk(data);
+          }
+        }}
       >
         <FormItem
           name={['metadata', 'annotations', 'iam.kubesphere.io/role']}
           label={t('PROJECT_ROLE_SI')}
-          rules={[{ required: true, message: t('SELECT_ROLE_TIP') }]}
           help={t('SERVICE_ACCOUNT_PROJECT_ROLE_DESC')}
         >
           <Select optionLabelProp="value">
@@ -99,7 +109,7 @@ function ModifyServiceAccountRole({
           </Select>
         </FormItem>
       </Form>
-    </Modal>
+    </ConfigurationDialog>
   );
 }
 

@@ -1,11 +1,12 @@
 import styled from 'styled-components';
-import { Modal } from '@kubed/components';
+import { ConfigurationDialog } from '../../../clusters/components/configurationDialog';
 
-export const CreateModal = styled(Modal)`
+export const CreateModal = styled(ConfigurationDialog)`
   padding-bottom: 0;
 
   .kubed-modal-footer {
     padding: 12px 20px;
+    background: #f9fbfd;
   }
   .steps-content {
     padding: 0;
@@ -41,7 +42,7 @@ export const IdentityFields = styled.div`
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
   & > .wrapper + .wrapper {
     margin-top: 0;
   }
