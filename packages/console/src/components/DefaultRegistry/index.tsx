@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, Tag, notify } from '@kubed/components';
+import { Modal, notify } from '@kubed/components';
 import { useMutation } from 'react-query';
 import { Information } from '@kubed/icons';
 import styled from 'styled-components';
@@ -30,15 +30,48 @@ const ConfirmationBody = styled(ModalBody)`
   }
 `;
 
+const RegistryName = styled.span`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+`;
+
+const NameText = styled.span`
+  overflow: hidden;
+  text-overflow: ellipsis;
+`;
+
+const DefaultBadge = styled.span`
+  flex: none;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: #242e42;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+`;
+
 export function registryTitle(record: FormattedSecret) {
   const name = getDisplayName(record);
-  return secretStore.isDefaultRegistry(record) ? (
-    <>
-      {name} <Tag>{t('DEFAULT')}</Tag>
-    </>
-  ) : (
-    name
+  if (!secretStore.isDefaultRegistry(record)) return name;
+  return (
+    <RegistryName>
+      <NameText title={name}>{name}</NameText>
+      <DefaultBadge>{t('DEFAULT_IMAGE_REGISTRY')}</DefaultBadge>
+    </RegistryName>
   );
+}
+
+export function registryDefaultAttributes(record: FormattedSecret) {
+  if (record?.type !== 'kubernetes.io/dockerconfigjson') return [];
+  return [
+    {
+      label: t('DEFAULT_IMAGE_REGISTRY'),
+      value: t(secretStore.isDefaultRegistry(record) ? 'YES' : 'NO'),
+    },
+  ];
 }
 
 export function useDefaultRegistryAction(cluster: string | undefined, refresh: () => void) {

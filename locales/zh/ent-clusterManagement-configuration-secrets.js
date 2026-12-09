@@ -4,7 +4,7 @@
  */
 
 module.exports = {
-  DEFAULT_IMAGE_REGISTRY: '默认图像服务',
+  DEFAULT_IMAGE_REGISTRY: '默认镜像服务',
   REGISTRY_DIALOG_OK: '确定',
   SET_AS_DEFAULT: '设为默认',
   SET_AS_DEFAULT_REGISTRY_DESC:

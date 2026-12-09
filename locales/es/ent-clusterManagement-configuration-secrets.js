@@ -4,7 +4,7 @@
  */
 
 module.exports = {
-  DEFAULT_IMAGE_REGISTRY: 'Default image registry',
+  DEFAULT_IMAGE_REGISTRY: 'Registro de imágenes predeterminado',
   REGISTRY_DIALOG_OK: 'Aceptar',
   SET_AS_DEFAULT: 'Set as Default',
   SET_AS_DEFAULT_REGISTRY_DESC:

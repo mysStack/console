@@ -4,7 +4,7 @@
  */
 
 module.exports = {
-  DEFAULT_IMAGE_REGISTRY: 'Default image registry',
+  DEFAULT_IMAGE_REGISTRY: '預設映像服務',
   REGISTRY_DIALOG_OK: '確定',
   SET_AS_DEFAULT: 'Set as Default',
   SET_AS_DEFAULT_REGISTRY_DESC:

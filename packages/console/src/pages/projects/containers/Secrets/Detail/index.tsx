@@ -22,7 +22,10 @@ import type { FormattedSecret } from '@ks-console/shared';
 
 import SecretSettingEditModal from '../../../../clusters/components/SecretEditModal';
 
-import { registryTitle, useDefaultRegistryAction } from '../../../../../components/DefaultRegistry';
+import {
+  registryDefaultAttributes,
+  useDefaultRegistryAction,
+} from '../../../../../components/DefaultRegistry';
 
 export default function SecretDetail(): JSX.Element {
   const { module } = secretStore;
@@ -76,6 +79,7 @@ export default function SecretDetail(): JSX.Element {
   });
 
   const attrs = (data: FormattedSecret) => [
+    ...registryDefaultAttributes(data),
     { label: t('CLUSTER_PL'), value: cluster ? cluster : '' },
     { label: t('PROJECT_PL'), value: data?.namespace },
     { label: t('TYPE'), value: data?.type },
@@ -163,7 +167,6 @@ export default function SecretDetail(): JSX.Element {
         params={{ cluster, name, namespace }}
         sideProps={{
           actions: (data: FormattedSecret) => (data.isFedManaged ? [] : actions),
-          title: registryTitle,
           attrs,
           icon: <Icon name="key" size={28} style={{ verticalAlign: 'middle' }} />,
           breadcrumbs: {

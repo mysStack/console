@@ -25,7 +25,7 @@ import SecretSettingEditModal from '../../../../components/SecretEditModal';
 const PATH = '/clusters/:cluster/projects/:namespace/secrets/:name';
 
 import {
-  registryTitle,
+  registryDefaultAttributes,
   useDefaultRegistryAction,
 } from '../../../../../../components/DefaultRegistry';
 
@@ -66,6 +66,7 @@ export default function SecretDetail(): JSX.Element {
   const tabs = [{ path: `${PATH}/detail`, title: t('DATA') }];
 
   const attrs = (data: FormattedSecret) => [
+    ...registryDefaultAttributes(data),
     { label: t('CLUSTER_PL'), value: cluster ? cluster : '' },
     { label: t('PROJECT_PL'), value: data?.namespace },
     { label: t('TYPE'), value: t(SECRET_TYPES[data?.type] || data?.type) },
@@ -140,7 +141,6 @@ export default function SecretDetail(): JSX.Element {
         params={{ cluster, name, namespace }}
         sideProps={{
           actions: (data: FormattedSecret) => (data.isFedManaged ? [] : actions),
-          title: registryTitle,
           attrs,
           icon: <Icon name="key" size={28} style={{ verticalAlign: 'middle' }} />,
           breadcrumbs: {
