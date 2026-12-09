@@ -7,17 +7,15 @@ import { IdentityFields, PasswordValidation, DefaultRegistryOption } from './sty
 import { registryDefault, skipCertificate } from './model';
 import type { Draft } from './model';
 
-function readRegistry(draft: Draft) {
+function readConfig(draft: Draft) {
   try {
     const text =
       draft.stringData?.['.dockerconfigjson'] ?? safeAtob(draft.data?.['.dockerconfigjson']);
-    const auths = JSON.parse(text).auths;
-    const url = Object.keys(auths)[0];
-    if (url !== undefined) return { ...auths[url], url };
+    return JSON.parse(text) || {};
   } catch {
     /* An empty draft has no Docker configuration yet. */
   }
-  return { url: '', username: '', password: '', email: '' };
+  return {};
 }
 
 export default function RegistryFields({
@@ -29,11 +27,15 @@ export default function RegistryFields({
   cluster: string;
   onChange: (draft: Draft) => void;
 }) {
-  const [fields, setFields] = useState(() => readRegistry(draft));
+  const [original] = useState(() => readConfig(draft));
+  const firstUrl = Object.keys(original.auths || {})[0] ?? '';
+  const initial = original.auths?.[firstUrl] || {};
+  const [fields, setFields] = useState(() => ({ ...initial, url: firstUrl }));
   const [message, setMessage] = useState('');
   const [checking, setChecking] = useState(false);
   function change(key: string, value: string) {
     const next = { ...fields, [key]: value };
+    if (key === 'url' && value !== firstUrl && original.auths?.[value]) return;
     setFields(next);
     setMessage('');
     const { url, username, password, email } = next;
@@ -42,18 +44,14 @@ export default function RegistryFields({
     const stringData = { ...draft.stringData };
     delete stringData['.dockerconfigjson'];
     if (url || username || password || email) {
-      data['.dockerconfigjson'] = safeBtoa(
-        JSON.stringify({
-          auths: {
-            [url]: {
-              username,
-              password,
-              email,
-              auth: username && password ? safeBtoa(username + ':' + password) : undefined,
-            },
-          },
-        }),
-      );
+      const auths = { ...original.auths };
+      delete auths[firstUrl];
+      const entry = { ...initial, username, password, email };
+      if (username !== initial.username || password !== initial.password) {
+        entry.auth = username && password ? safeBtoa(username + ':' + password) : undefined;
+      }
+      auths[url] = entry;
+      data['.dockerconfigjson'] = safeBtoa(JSON.stringify({ ...original, auths }));
     } else delete data['.dockerconfigjson'];
     onChange({
       ...draft,

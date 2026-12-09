@@ -12,6 +12,7 @@ import { useForm, ActionConfirm, Modal } from '@kubed/components';
 import { OriginalSecret, FormattedSecret } from '@ks-console/shared';
 
 import SecretSettings from '../SecretSettings';
+import RegistryEditModal from './RegistryEditModal';
 
 const StyledModal = styled(Modal)`
   .kubed-modal-body {
@@ -35,6 +36,7 @@ interface Props {
   onOk: (data: OriginalSecret) => void;
   onCancel?: () => void;
   isSubmitting?: boolean;
+  onRegistrySaved: () => void;
   disableSelect?: boolean;
   isFederated?: boolean;
   cluster?: string;
@@ -124,4 +126,21 @@ function SecretEditModal({
   );
 }
 
-export default SecretEditModal;
+export default function SecretSettingsModal(props: Props) {
+  if (
+    props.detail.type === 'kubernetes.io/dockerconfigjson' &&
+    !props.isFederated &&
+    !props.detail.isFedManaged &&
+    props.cluster
+  ) {
+    return (
+      <RegistryEditModal
+        detail={props.detail}
+        cluster={props.cluster}
+        onCancel={props.onCancel}
+        onSaved={props.onRegistrySaved}
+      />
+    );
+  }
+  return <SecretEditModal {...props} />;
+}

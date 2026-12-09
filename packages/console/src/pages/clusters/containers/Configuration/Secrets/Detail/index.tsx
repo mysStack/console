@@ -156,6 +156,10 @@ export default function SecretDetail(): JSX.Element {
           visible={true}
           isSubmitting={isEditSecretLoading}
           onOk={handleEditSecret}
+          onRegistrySaved={() => {
+            secretSettingEditModal.close();
+            ref.current?.refetch();
+          }}
           onCancel={secretSettingEditModal.close}
           isFederated={false} // todo get isFederated value
           disableSelect={true}

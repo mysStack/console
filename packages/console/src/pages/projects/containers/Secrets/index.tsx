@@ -313,6 +313,10 @@ function Secrets(): JSX.Element {
           visible={true}
           isSubmitting={isEditSecretLoading}
           onOk={handleEditSecret}
+          onRegistrySaved={() => {
+            handleCloseSecretEditModal();
+            tableRef.current?.refetch();
+          }}
           onCancel={handleCloseSecretEditModal}
           isFederated={false} // todo get isFederated value
           disableSelect={true}
