@@ -84,10 +84,8 @@ function ModifyServiceAccountRole({
         form={form}
         initialValues={initialValue}
         onFinish={(data: EditMemberRoleFormValues) => {
-          if (
-            data.metadata.annotations['iam.kubesphere.io/role'] ===
-            initialValue?.metadata.annotations?.['iam.kubesphere.io/role']
-          ) {
+          const selectedRole = data.metadata?.annotations?.['iam.kubesphere.io/role'] ?? '';
+          if (selectedRole === detail.role) {
             onCancel();
           } else {
             onOk(data);
