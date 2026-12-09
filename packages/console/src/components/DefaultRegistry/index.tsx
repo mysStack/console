@@ -1,8 +1,18 @@
 import React, { useState } from 'react';
 import { Modal, Tag, notify } from '@kubed/components';
 import { useMutation } from 'react-query';
+import { Information } from '@kubed/icons';
+import styled from 'styled-components';
+import { H5, ModalBody } from '../EditDefaultStorageClass/styles';
 import { getDisplayName, Icon, invalidateResourceList, secretStore } from '@ks-console/shared';
 import type { FormattedSecret } from '@ks-console/shared';
+
+const ConfirmationBody = styled(ModalBody)`
+  overflow-wrap: anywhere;
+  p {
+    margin: 12px 0 0;
+  }
+`;
 
 export function registryTitle(record: FormattedSecret) {
   const name = getDisplayName(record);
@@ -51,8 +61,10 @@ export function useDefaultRegistryAction(cluster: string | undefined, refresh: (
       <Modal
         visible
         width={520}
-        title={t('SET_AS_DEFAULT')}
-        titleIcon={<Icon name="star" />}
+        style={{ maxWidth: 'calc(100vw - 32px)' }}
+        header={null}
+        closable={false}
+        aria-label={t('SET_AS_DEFAULT_REPOSITORY')}
         confirmLoading={isLoading}
         okText={t('OK')}
         cancelText={t('CANCEL')}
@@ -63,10 +75,16 @@ export function useDefaultRegistryAction(cluster: string | undefined, refresh: (
           if (!isLoading) mutate(target);
         }}
       >
-        <p>
-          {target.namespace} / <strong>{target.name}</strong>
-        </p>
-        <p>{t('SET_AS_DEFAULT_REGISTRY_DESC')}</p>
+        <ConfirmationBody>
+          <H5 as="h2" style={{ margin: 0 }}>
+            <Information fill="#41b1ea" color="#fff" size={18} />
+            &nbsp;&nbsp;{t('SET_AS_DEFAULT_REPOSITORY')}
+          </H5>
+          <p>
+            {target.namespace} / <strong>{target.name}</strong>
+          </p>
+          <p>{t('SET_AS_DEFAULT_REGISTRY_DESC')}</p>
+        </ConfirmationBody>
       </Modal>
     ),
   };
