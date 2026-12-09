@@ -4,7 +4,6 @@
  */
 
 import React, { useRef } from 'react';
-import { merge, omit } from 'lodash';
 import { notify } from '@kubed/components';
 import { useDisclosure } from '@kubed/hooks';
 import { useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
@@ -18,7 +17,8 @@ import {
   useCommonActions,
   invalidateResourceList,
 } from '@ks-console/shared';
-import type { FormattedSecret } from '@ks-console/shared';
+import { configDataPatch } from '../../../components/configDataPatch';
+import type { OriginalSecret, FormattedSecret } from '@ks-console/shared';
 
 import { SECRET_TYPES } from '../../../../clusters/containers/Configuration/Secrets/constants';
 import SecretSettingEditModal from '../../../../clusters/components/SecretEditModal';
@@ -125,31 +125,24 @@ export default function SecretDetail(): JSX.Element {
     },
   ];
 
-  const { usePutMutation: useSecretPutMutation } = secretStore;
-  const { mutate: mutateSecretSettingEdit, isLoading: isEditSecretLoading } = useSecretPutMutation(
-    {},
-    {
-      noGetDetail: true,
-      onSuccess: () => {
-        secretSettingEditModal.close();
-        notify.success(t('UPDATE_SUCCESSFUL'));
-        invalidateResourceList('secrets');
-        ref.current?.refetch();
+  const { usePatchMutation: useSecretPatchMutation } = secretStore;
+  const { mutate: mutateSecretSettingEdit, isLoading: isEditSecretLoading } =
+    useSecretPatchMutation(
+      {},
+      {
+        onSuccess: () => {
+          secretSettingEditModal.close();
+          notify.success(t('UPDATE_SUCCESSFUL'));
+          invalidateResourceList('secrets');
+          ref.current?.refetch();
+        },
       },
-    },
-  );
+    );
 
-  const handleEditSecret = (info: object) => {
-    const detailData = ref.current?.detail;
-    const data = merge(omit(detailData?._originData, 'data'), info);
-
+  const handleEditSecret = (info: OriginalSecret, opened: FormattedSecret) => {
     mutateSecretSettingEdit({
-      params: {
-        cluster,
-        name: detailData?.name,
-        namespace: detailData?.namespace,
-      },
-      data,
+      params: { cluster, name: opened.name, namespace: opened.namespace },
+      data: configDataPatch(opened, info),
     });
   };
 

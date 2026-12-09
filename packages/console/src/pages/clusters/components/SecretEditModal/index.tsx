@@ -33,7 +33,7 @@ const StyledModal = styled(Modal)`
 interface Props {
   detail: FormattedSecret;
   visible: boolean;
-  onOk: (data: OriginalSecret) => void;
+  onOk: (data: OriginalSecret, opened: FormattedSecret) => void;
   onCancel?: () => void;
   isSubmitting?: boolean;
   onRegistrySaved: () => void;
@@ -58,6 +58,7 @@ function SecretEditModal({
   cluster,
 }: Props) {
   const [secretForm] = useForm();
+  const opened = useRef(detail).current;
   const [formTemplate, setFormTemplate] = useState<OriginalSecret>(detail._originData);
   const [secretChanged, setSecretChanged] = useStore<boolean>('secretChanged', false);
   const secretSettingRef = useRef<SecretSettingRef>(null);
@@ -82,7 +83,10 @@ function SecretEditModal({
       if (data) {
         const fixedFields =
           detail.type === 'kubernetes.io/tls' || detail.type === 'kubernetes.io/basic-auth';
-        onOk(fixedFields ? { ...data, data: { ...detail._originData.data, ...data.data } } : data);
+        onOk(
+          fixedFields ? { ...data, data: { ...opened._originData.data, ...data.data } } : data,
+          opened,
+        );
         secretForm.submit();
       }
     });

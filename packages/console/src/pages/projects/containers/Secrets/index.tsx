@@ -4,7 +4,6 @@
  */
 
 import React, { useState, useRef } from 'react';
-import { merge, omit } from 'lodash';
 import { useMutation } from 'react-query';
 import { useDisclosure } from '@kubed/hooks';
 import { useParams, Link } from 'react-router-dom';
@@ -21,7 +20,8 @@ import {
   useActionMenu,
   useCommonActions,
 } from '@ks-console/shared';
-import type { FormattedSecret } from '@ks-console/shared';
+import { configDataPatch } from '../../components/configDataPatch';
+import type { OriginalSecret, FormattedSecret } from '@ks-console/shared';
 
 import { NAME, SECRET_TYPES } from '../../../clusters/containers/Configuration/Secrets/constants';
 import { SecretEditModal as SecretSettingEditModal } from '../../../clusters/components';
@@ -36,7 +36,7 @@ import {
 import { registryTitle, useDefaultRegistryAction } from '../../../../components/DefaultRegistry';
 
 function Secrets(): JSX.Element {
-  const { module, getDocsUrl, usePostMutation, usePutMutation } = secretStore;
+  const { module, getDocsUrl, usePostMutation, usePatchMutation } = secretStore;
   const params = useParams<'cluster' | 'namespace' | 'workspace'>();
   const { cluster, namespace, workspace } = params;
   const projectPrefix = `${workspace ? `/${workspace}` : ''}/clusters/${cluster}/projects`;
@@ -68,10 +68,9 @@ function Secrets(): JSX.Element {
       },
     },
   );
-  const { mutate: mutateSecretSettingEdit, isLoading: isEditSecretLoading } = usePutMutation(
+  const { mutate: mutateSecretSettingEdit, isLoading: isEditSecretLoading } = usePatchMutation(
     {},
     {
-      noGetDetail: true,
       onSuccess: () => {
         // eslint-disable-next-line @typescript-eslint/no-use-before-define
         handleCloseSecretEditModal();
@@ -257,16 +256,10 @@ function Secrets(): JSX.Element {
     batchActions: renderBatchActions({}),
   };
 
-  const handleEditSecret = (info: object) => {
-    const data = merge(omit(activeRecord?._originData, 'data'), info);
-
+  const handleEditSecret = (info: OriginalSecret, opened: FormattedSecret) => {
     mutateSecretSettingEdit({
-      params: {
-        cluster,
-        name: activeRecord?.name,
-        namespace: activeRecord?.namespace,
-      },
-      data,
+      params: { cluster, name: opened.name, namespace: opened.namespace },
+      data: configDataPatch(opened, info),
     });
   };
 

@@ -16,7 +16,7 @@ import ConfigMapSettings from '../ConfigMapSettings';
 interface Props {
   detail: FormattedConfigMap;
   visible: boolean;
-  onOk: (data: OriginalConfigMap) => void;
+  onOk: (data: OriginalConfigMap, opened: FormattedConfigMap) => void;
   onCancel?: () => void;
   isSubmitting?: boolean;
   disableSelect?: boolean;
@@ -39,6 +39,7 @@ function ConfigMapEditModal({
   cluster,
 }: Props) {
   const [secretForm] = useForm();
+  const opened = useRef(detail).current;
   const [formTemplate, setFormTemplate] = useState<OriginalConfigMap>(detail._originData);
   const [secretChanged, setSecretChanged] = useStore<boolean>('secretChanged', false);
   const secretSettingRef = useRef<SecretSettingRef>(null);
@@ -61,7 +62,7 @@ function ConfigMapEditModal({
   const handleOk = () => {
     secretForm.validateFields().then((data: any) => {
       if (data) {
-        onOk(data);
+        onOk(data, opened);
         secretForm.submit();
       }
     });

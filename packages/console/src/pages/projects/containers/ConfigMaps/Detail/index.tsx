@@ -4,7 +4,6 @@
  */
 
 import React, { useRef } from 'react';
-import { merge, omit } from 'lodash';
 import { notify } from '@kubed/components';
 import { useDisclosure } from '@kubed/hooks';
 import { useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
@@ -18,7 +17,8 @@ import {
   useCommonActions,
   invalidateResourceList,
 } from '@ks-console/shared';
-import type { FormattedConfigMap } from '@ks-console/shared';
+import { configDataPatch } from '../../../components/configDataPatch';
+import type { OriginalConfigMap, FormattedConfigMap } from '@ks-console/shared';
 
 import ConfigMapEditModal from '../../../../clusters/components/ConfigMapEditModal';
 
@@ -115,12 +115,11 @@ export default function ConfigMapDetail(): JSX.Element {
     },
   ];
 
-  const { usePutMutation: useConfigMapPutMutation } = configMapStore;
+  const { usePatchMutation: useConfigMapPatchMutation } = configMapStore;
   const { mutate: mutateConfigMapSettingEdit, isLoading: isEditConfigMapLoading } =
-    useConfigMapPutMutation(
+    useConfigMapPatchMutation(
       {},
       {
-        noGetDetail: true,
         onSuccess: () => {
           configMapSettingEditModal.close();
           notify.success(t('UPDATE_SUCCESSFUL'));
@@ -130,17 +129,10 @@ export default function ConfigMapDetail(): JSX.Element {
       },
     );
 
-  const handleEditConfigMap = (info: object) => {
-    const detailData = ref.current?.detail;
-    const data = merge(omit(detailData?._originData, 'data'), info);
-
+  const handleEditConfigMap = (info: OriginalConfigMap, opened: FormattedConfigMap) => {
     mutateConfigMapSettingEdit({
-      params: {
-        name: detailData?.name,
-        namespace: detailData?.namespace,
-        cluster,
-      },
-      data,
+      params: { cluster, name: opened.name, namespace: opened.namespace },
+      data: configDataPatch(opened, info),
     });
   };
 

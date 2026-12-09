@@ -4,7 +4,6 @@
  */
 
 import React, { useState, useRef } from 'react';
-import { merge, omit } from 'lodash';
 import { useDisclosure } from '@kubed/hooks';
 import { Field, notify } from '@kubed/components';
 import { useParams, Link } from 'react-router-dom';
@@ -20,14 +19,15 @@ import {
   configMapStore,
   useCommonActions,
 } from '@ks-console/shared';
-import type { FormattedConfigMap } from '@ks-console/shared';
+import { configDataPatch } from '../../components/configDataPatch';
+import type { OriginalConfigMap, FormattedConfigMap } from '@ks-console/shared';
 
 import { NAME } from '../../../clusters/containers/Configuration/Configmaps/constants';
 import { ConfigMapEditModal } from '../../../clusters/components';
 import ConfigResourceCreateModal from '../../components/ConfigResourceCreateModal';
 
 function ConfigMaps(): JSX.Element {
-  const { module, getDocsUrl, usePostMutation, usePutMutation } = configMapStore;
+  const { module, getDocsUrl, usePostMutation, usePatchMutation } = configMapStore;
   const params = useParams<'cluster' | 'namespace' | 'workspace'>();
   const { cluster = '', namespace, workspace } = params;
   const projectPrefix = `${workspace ? `/${workspace}` : ''}/clusters/${cluster}/projects`;
@@ -46,18 +46,18 @@ function ConfigMaps(): JSX.Element {
       },
     },
   );
-  const { mutate: mutateConfigMapSettingEdit, isLoading: isEditConfigMapLoading } = usePutMutation(
-    {},
-    {
-      noGetDetail: true,
-      onSuccess: () => {
-        // eslint-disable-next-line @typescript-eslint/no-use-before-define
-        handleCloseConfigMapEditModal();
-        notify.success(t('UPDATE_SUCCESSFUL'));
-        tableRef?.current?.refetch();
+  const { mutate: mutateConfigMapSettingEdit, isLoading: isEditConfigMapLoading } =
+    usePatchMutation(
+      {},
+      {
+        onSuccess: () => {
+          // eslint-disable-next-line @typescript-eslint/no-use-before-define
+          handleCloseConfigMapEditModal();
+          notify.success(t('UPDATE_SUCCESSFUL'));
+          tableRef?.current?.refetch();
+        },
       },
-    },
-  );
+    );
 
   const desc = (
     <div className="banner-desc">
@@ -212,16 +212,10 @@ function ConfigMaps(): JSX.Element {
     batchActions: renderBatchActions({}),
   };
 
-  const handleEditConfigMap = (info: object) => {
-    const data = merge(omit(activeRecord?._originData, 'data'), info);
-
+  const handleEditConfigMap = (info: OriginalConfigMap, opened: FormattedConfigMap) => {
     mutateConfigMapSettingEdit({
-      params: {
-        cluster,
-        name: activeRecord?.name,
-        namespace: activeRecord?.namespace,
-      },
-      data,
+      params: { cluster, name: opened.name, namespace: opened.namespace },
+      data: configDataPatch(opened, info),
     });
   };
 
