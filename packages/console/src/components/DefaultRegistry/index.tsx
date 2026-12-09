@@ -82,7 +82,7 @@ export function useDefaultRegistryAction(cluster: string | undefined, refresh: (
         closable={false}
         aria-label={t('SET_AS_DEFAULT')}
         confirmLoading={isLoading}
-        okText={t('OK')}
+        okText={t('CONFIRM_DEFAULT_REGISTRY')}
         okButtonProps={{ shadow: false }}
         cancelText={t('CANCEL')}
         onCancel={() => {
