@@ -4,6 +4,7 @@
  */
 
 module.exports = {
+  REGISTRY_SELECTION_UNCONFIRMED: '無法確認預設映像倉庫，請重新整理後檢查。',
   REGISTRY_SKIP_CERTIFICATE: '略過憑證驗證',
   REGISTRY_DEFAULT_INCOMPLETE: '保密字典已建立，請確認專案的預設映像倉庫。',
   // Navigation pane

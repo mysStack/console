@@ -59,6 +59,7 @@ interface FormattedSecret {
   };
   cluster?: string;
   annotations: {
+    'secret.kubesphere.io/is-default-class'?: string;
     'iam.kubesphere.io/dependencies': string;
     'iam.kubesphere.io/module': string;
     'iam.kubesphere.io/role-template-rules': string;

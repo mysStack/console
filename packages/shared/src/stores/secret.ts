@@ -10,7 +10,11 @@ import type { FormattedSecret, OriginalSecret } from '../types';
 import { request, getOriginData, getBaseInfo, safeAtob, parser } from '../utils';
 import { SECRET_METADATA_ACCEPT, toSecretNameList } from './secretNameList';
 
-import { createDefaultRegistry, defaultRegistryKey } from './createDefaultRegistry';
+import {
+  createDefaultRegistry,
+  defaultRegistryKey,
+  selectDefaultRegistry,
+} from './createDefaultRegistry';
 import type { PathParams } from '../types';
 
 const module = 'secrets';
@@ -81,6 +85,36 @@ const validateImageRegistrySecret = async ({
   return result;
 };
 
+const metadataHeaders = { Accept: 'application/json;as=PartialObjectMetadata;g=meta.k8s.io;v=v1' };
+function registryOperations(params: PathParams) {
+  return {
+    list: async () => {
+      const result: any = await request.get(getListUrl(params), {
+        params: { fieldSelector: 'type=kubernetes.io/dockerconfigjson' },
+        headers: { Accept: SECRET_METADATA_ACCEPT },
+      });
+      return result.items.map((item: any) => item.metadata);
+    },
+    mark: async (
+      { name, uid, resourceVersion }: { name: string; uid: string; resourceVersion: string },
+      enabled: boolean,
+    ) => {
+      const result: any = await BaseStore.patch(
+        { ...params, name },
+        {
+          metadata: {
+            uid,
+            resourceVersion,
+            annotations: { [defaultRegistryKey]: String(enabled) },
+          },
+        },
+        { headers: metadataHeaders },
+      );
+      return result.metadata;
+    },
+  };
+}
+
 const store = {
   getPath,
   ...BaseStore,
@@ -88,8 +122,8 @@ const store = {
   mapper,
   validateImageRegistrySecret,
   createProjectDefaultRegistry: (params: PathParams, draft: Record<string, any>) => {
-    const headers = { Accept: 'application/json;as=PartialObjectMetadata;g=meta.k8s.io;v=v1' };
     return createDefaultRegistry({
+      ...registryOperations(params),
       create: async () => {
         const metadata = {
           ...draft.metadata,
@@ -98,33 +132,22 @@ const store = {
         const result: any = await request.post(
           getListUrl(params),
           { ...draft, metadata },
-          { headers },
-        );
-        return result.metadata;
-      },
-      list: async () => {
-        const result: any = await request.get(getListUrl(params), {
-          params: { fieldSelector: 'type=kubernetes.io/dockerconfigjson' },
-          headers: { Accept: SECRET_METADATA_ACCEPT },
-        });
-        return result.items.map((item: any) => item.metadata);
-      },
-      mark: async ({ name, uid, resourceVersion }, enabled) => {
-        const result: any = await BaseStore.patch(
-          { ...params, name },
-          {
-            metadata: {
-              uid,
-              resourceVersion,
-              annotations: { [defaultRegistryKey]: String(enabled) },
-            },
-          },
-          { headers },
+          { headers: metadataHeaders },
         );
         return result.metadata;
       },
     });
   },
+  selectProjectDefaultRegistry: (
+    params: PathParams,
+    target: Pick<FormattedSecret, 'name' | 'uid'>,
+  ) => {
+    if (!params.namespace || !target.uid) return Promise.resolve(false);
+    return selectDefaultRegistry(target, registryOperations(params));
+  },
+  isDefaultRegistry: (record: FormattedSecret) =>
+    record.type === 'kubernetes.io/dockerconfigjson' &&
+    record.annotations?.[defaultRegistryKey] === 'true',
   /** Fetch only Secret metadata names; never maps or decodes Secret.data. */
   fetchNameListByK8s: async ({ cluster, namespace, ...params }: any = {}): Promise<string[]> => {
     const result: any = await request.get(getListUrl({ cluster, namespace, module }), {

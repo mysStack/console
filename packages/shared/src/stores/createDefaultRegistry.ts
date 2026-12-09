@@ -4,50 +4,67 @@ interface RegistryMetadata {
   name: string;
   uid: string;
   resourceVersion: string;
-  creationTimestamp: string;
   annotations?: Record<string, string>;
 }
 
-interface Operations {
-  create: () => Promise<RegistryMetadata>;
+interface SelectionOperations {
   list: () => Promise<RegistryMetadata[]>;
   mark: (registry: RegistryMetadata, enabled: boolean) => Promise<RegistryMetadata>;
 }
 
-// A Secret and the previous default are separate Kubernetes objects. Keep the
-// previous selection until creation and promotion have both succeeded.
-export async function createDefaultRegistry({ create, list, mark }: Operations): Promise<boolean> {
-  const created = await create();
+const isDefault = (registry: RegistryMetadata) =>
+  registry.annotations?.[defaultRegistryKey] === 'true';
+
+// The namespace list is metadata-only and filtered to registry Secrets. Protect
+// every write against deletion/recreation and concurrent changes with UID and RV.
+export async function selectDefaultRegistry(
+  selected: Pick<RegistryMetadata, 'name' | 'uid'>,
+  { list, mark }: SelectionOperations,
+): Promise<boolean> {
   let promoted: RegistryMetadata | undefined;
   try {
-    promoted = await mark(created, true);
-    // All simultaneous creators use the same ordering, including same-second
-    // creations. Patches carry resourceVersion and UID preconditions.
-    const defaults = (await list()).filter(
-      item => item.annotations?.[defaultRegistryKey] === 'true',
-    );
-    const newest = defaults.sort(
-      (a, b) =>
-        b.creationTimestamp.localeCompare(a.creationTimestamp) || b.uid.localeCompare(a.uid),
-    )[0];
-    if (!newest || newest.uid !== created.uid) {
-      if (defaults.some(item => item.uid === created.uid)) await mark(promoted, false);
+    const before = await list();
+    const target = before.find(r => r.uid === selected.uid && r.name === selected.name);
+    if (!target) return false;
+    const previous = before.filter(r => r.uid !== target.uid && isDefault(r));
+    promoted = isDefault(target) ? target : await mark(target, true);
+
+    async function demote(registry: RegistryMetadata) {
+      try {
+        await mark(registry, false);
+      } catch (error) {
+        // Another selection may already have cleared this exact object.
+        if ((await list()).some(r => r.uid === registry.uid && isDefault(r))) throw error;
+      }
+    }
+    for (const registry of previous) await demote(registry);
+
+    // A newly promoted concurrent choice takes part in a deterministic tie
+    // break. Old defaults were removed above, irrespective of creation time.
+    const active = (await list()).filter(isDefault);
+    if (!active.some(r => r.uid === target.uid)) return false;
+    if (active.some(r => r.uid > target.uid)) {
+      await demote(promoted);
       return false;
     }
-    for (const previous of defaults.slice(1)) await mark(previous, false);
+    for (const registry of active.filter(r => r.uid !== target.uid)) await demote(registry);
     return true;
   } catch {
-    // A failed transfer must not report a failed create or retry the POST.
     if (promoted) {
       try {
-        const active = (await list()).filter(
-          item => item.annotations?.[defaultRegistryKey] === 'true',
-        );
-        if (active.some(item => item.uid !== created.uid)) await mark(promoted, false);
+        if ((await list()).some(r => r.uid !== selected.uid && isDefault(r)))
+          await mark(promoted, false);
       } catch {
-        // A permission or concurrent update can prevent confirmation.
+        // The caller refreshes and reports an unconfirmed selection.
       }
     }
     return false;
   }
+}
+
+export async function createDefaultRegistry({
+  create,
+  ...operations
+}: SelectionOperations & { create: () => Promise<RegistryMetadata> }): Promise<boolean> {
+  return selectDefaultRegistry(await create(), operations);
 }

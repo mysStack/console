@@ -22,6 +22,8 @@ import type { FormattedSecret } from '@ks-console/shared';
 
 import SecretSettingEditModal from '../../../../clusters/components/SecretEditModal';
 
+import { registryTitle, useDefaultRegistryAction } from '../../../../../components/DefaultRegistry';
+
 export default function SecretDetail(): JSX.Element {
   const { module } = secretStore;
   const { workspace, cluster, namespace, name } = useParams<
@@ -29,6 +31,7 @@ export default function SecretDetail(): JSX.Element {
   >();
   const secretSettingEditModal = useDisclosure();
   const ref = useRef<DetailPageRef<FormattedSecret>>(null);
+  const defaultRegistry = useDefaultRegistryAction(cluster, () => ref.current?.refetch());
   const listPrefix = workspace
     ? `/${workspace}/clusters/${cluster}/projects/${namespace}/secrets`
     : `/clusters/${cluster}/secrets`;
@@ -110,6 +113,7 @@ export default function SecretDetail(): JSX.Element {
       action: 'edit',
       onClick: secretSettingEditModal.open,
     },
+    defaultRegistry.action,
     {
       key: 'delete',
       icon: <Icon name="trash" />,
@@ -150,6 +154,7 @@ export default function SecretDetail(): JSX.Element {
 
   return (
     <>
+      {defaultRegistry.dialog}
       <DetailPage<FormattedSecret>
         ref={ref}
         tabs={tabs}
@@ -158,6 +163,7 @@ export default function SecretDetail(): JSX.Element {
         params={{ cluster, name, namespace }}
         sideProps={{
           actions: (data: FormattedSecret) => (data.isFedManaged ? [] : actions),
+          title: registryTitle,
           attrs,
           icon: <Icon name="key" size={28} style={{ verticalAlign: 'middle' }} />,
           breadcrumbs: {

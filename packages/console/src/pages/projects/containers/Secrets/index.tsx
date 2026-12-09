@@ -19,7 +19,6 @@ import {
   formatTime,
   secretStore,
   useActionMenu,
-  getDisplayName,
   useCommonActions,
 } from '@ks-console/shared';
 import type { FormattedSecret } from '@ks-console/shared';
@@ -34,6 +33,8 @@ import {
   TooltipTitle,
 } from '../../../clusters/containers/Configuration/Secrets/styles';
 
+import { registryTitle, useDefaultRegistryAction } from '../../../../components/DefaultRegistry';
+
 function Secrets(): JSX.Element {
   const { module, getDocsUrl, usePostMutation, usePutMutation } = secretStore;
   const params = useParams<'cluster' | 'namespace' | 'workspace'>();
@@ -41,6 +42,7 @@ function Secrets(): JSX.Element {
   const projectPrefix = `${workspace ? `/${workspace}` : ''}/clusters/${cluster}/projects`;
   const docUrl = getDocsUrl();
   const tableRef = useRef<TableRef<FormattedSecret>>(null);
+  const defaultRegistry = useDefaultRegistryAction(cluster, () => tableRef.current?.refetch());
   const secretSettingEditModal = useDisclosure();
   const createSecretModal = useDisclosure();
   const [activeRecord, setActiveRecord] = useState<FormattedSecret>();
@@ -135,6 +137,7 @@ function Secrets(): JSX.Element {
           secretSettingEditModal.open();
         },
       },
+      defaultRegistry.action,
       {
         key: 'delete',
         icon: <Icon name="trash" />,
@@ -202,7 +205,7 @@ function Secrets(): JSX.Element {
       searchable: true,
       render: (value, row) => (
         <Avatar
-          title={getDisplayName(row)}
+          title={registryTitle(row as FormattedSecret)}
           description={row.description || '-'}
           iconSize={40}
           icon={
@@ -292,6 +295,7 @@ function Secrets(): JSX.Element {
 
   return (
     <>
+      {defaultRegistry.dialog}
       <ListPage banner={banner} table={table} store={secretStore} hasNamespaceSelector />
       {namespace && createSecretModal.isOpen && (
         <ConfigResourceCreateModal

@@ -39,7 +39,7 @@ export interface SideBarProps<T> {
   };
   icon?: ReactNode;
   attrs?: (data: T) => { label: string; value: string | ReactNode; show?: boolean }[];
-  title?: string | ReactNode;
+  title?: ReactNode | ((data: T) => ReactNode);
   description?: string | ReactNode;
   actions?: Action<T>[] | ReactNode;
   labels?: Record<string, string>;

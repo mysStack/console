@@ -4,6 +4,8 @@
  */
 
 module.exports = {
+  REGISTRY_SELECTION_UNCONFIRMED:
+    'Could not confirm the default image registry. Refresh to check the current selection.',
   REGISTRY_SKIP_CERTIFICATE: 'Skip certificate verification',
   REGISTRY_DEFAULT_INCOMPLETE:
     'Secret created. Check the default image registry for this project. The default selection could not be confirmed.',

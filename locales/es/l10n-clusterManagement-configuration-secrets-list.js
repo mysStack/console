@@ -4,6 +4,8 @@
  */
 
 module.exports = {
+  REGISTRY_SELECTION_UNCONFIRMED:
+    'No se pudo confirmar el registro predeterminado. Actualice la lista para comprobarlo.',
   REGISTRY_SKIP_CERTIFICATE: 'Omitir la verificación del certificado',
   REGISTRY_DEFAULT_INCOMPLETE:
     'Se creó el secreto. Compruebe el registro predeterminado del proyecto.',

@@ -24,11 +24,17 @@ import SecretSettingEditModal from '../../../../components/SecretEditModal';
 
 const PATH = '/clusters/:cluster/projects/:namespace/secrets/:name';
 
+import {
+  registryTitle,
+  useDefaultRegistryAction,
+} from '../../../../../../components/DefaultRegistry';
+
 export default function SecretDetail(): JSX.Element {
   const { module, usePutMutation } = secretStore;
   const { cluster, name, namespace } = useParams<'cluster' | 'namespace' | 'name'>();
   const secretSettingEditModal = useDisclosure();
   const ref = useRef<DetailPageRef<FormattedSecret>>(null);
+  const defaultRegistry = useDefaultRegistryAction(cluster, () => ref.current?.refetch());
   const { mutate: mutateSecretSettingEdit, isLoading: isEditSecretLoading } = usePutMutation(
     {},
     {
@@ -97,6 +103,7 @@ export default function SecretDetail(): JSX.Element {
       action: 'edit',
       onClick: secretSettingEditModal.open,
     },
+    defaultRegistry.action,
     {
       key: 'delete',
       icon: <Icon name="trash" />,
@@ -124,6 +131,7 @@ export default function SecretDetail(): JSX.Element {
 
   return (
     <>
+      {defaultRegistry.dialog}
       <DetailPage<FormattedSecret>
         ref={ref}
         tabs={tabs}
@@ -132,6 +140,7 @@ export default function SecretDetail(): JSX.Element {
         params={{ cluster, name, namespace }}
         sideProps={{
           actions: (data: FormattedSecret) => (data.isFedManaged ? [] : actions),
+          title: registryTitle,
           attrs,
           icon: <Icon name="key" size={28} style={{ verticalAlign: 'middle' }} />,
           breadcrumbs: {

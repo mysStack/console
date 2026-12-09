@@ -4,6 +4,7 @@
  */
 
 module.exports = {
+  REGISTRY_SELECTION_UNCONFIRMED: '默认镜像服务设置未能确认，请刷新后检查。',
   REGISTRY_SKIP_CERTIFICATE: '跳过证书验证',
   REGISTRY_DEFAULT_INCOMPLETE: '保密字典已创建，默认镜像仓库设置未能确认，请检查本项目的默认仓库。',
   // Navigation pane
