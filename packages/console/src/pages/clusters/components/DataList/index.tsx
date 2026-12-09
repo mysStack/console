@@ -16,7 +16,7 @@ interface Props {
   [propName: string]: any;
 }
 
-function DataList({ value, onChange, onEdit, onAdd, icon, module }: Props) {
+function DataList({ value, onChange, onEdit, onAdd, icon, module, maskValues }: Props) {
   const handleDelete = (key: string) => {
     if (onChange) {
       onChange(omit(value, key));
@@ -36,7 +36,13 @@ function DataList({ value, onChange, onEdit, onAdd, icon, module }: Props) {
               key={key}
               icon={icon || 'key'}
               title={key}
-              description={module === 'configmaps' ? _value || '-' : safeAtob(_value) || '-'}
+              description={
+                maskValues
+                  ? '••••••••'
+                  : module === 'configmaps'
+                    ? _value || '-'
+                    : safeAtob(_value) || '-'
+              }
               onDelete={() => handleDelete(key)}
               onEdit={() => handleEdit(key)}
             />

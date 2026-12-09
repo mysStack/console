@@ -5,7 +5,7 @@
 
 module.exports = {
   DEFAULT_IMAGE_REGISTRY: '默认图像服务',
-  CONFIRM_DEFAULT_REGISTRY: '确定',
+  REGISTRY_DIALOG_OK: '确定',
   SET_AS_DEFAULT: '设为默认',
   SET_AS_DEFAULT_REGISTRY_DESC:
     '设置镜像服务为默认镜像服务。如果没有特别指定，系统将使用默认镜像服务中的镜像创建容器。每个项目只允许存在一个默认镜像服务。',

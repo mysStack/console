@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { Alert, Modal, notify, Select } from '@kubed/components';
+import { Alert, notify, Select } from '@kubed/components';
 import { Pen } from '@kubed/icons';
 import { useMutation } from 'react-query';
 import { invalidateResourceList, secretStore } from '@ks-console/shared';
 import type { FormattedSecret } from '@ks-console/shared';
+import DataEntries from '../../../projects/components/ConfigResourceCreateModal/DataEntries';
+import { RegistryModal, RegistryForm } from './RegistryEditModal.styles';
 import RegistryFields from '../../../projects/components/ConfigResourceCreateModal/RegistryFields';
 import {
   registryDefault,
@@ -30,7 +32,15 @@ export default function RegistryEditModal({
     kind: 'Secret',
     metadata: { name: detail.name, namespace: detail.namespace, annotations: detail.annotations },
   }));
+  const [editingData, setEditingData] = useState(false);
+  const [registryRevision, setRegistryRevision] = useState(0);
   const error = validateData(draft);
+  function updateEntries(data: Record<string, string>) {
+    if (draft.data?.['.dockerconfigjson'] !== data['.dockerconfigjson']) {
+      setRegistryRevision(revision => revision + 1);
+    }
+    setDraft(current => ({ ...current, data }));
+  }
   const { mutate, isLoading } = useMutation(
     async () => {
       const params = { cluster, namespace: detail.namespace, name: detail.name };
@@ -41,13 +51,18 @@ export default function RegistryEditModal({
       if (skip !== undefined && skip !== detail.annotations[skipCertificate])
         annotations[skipCertificate] = skip;
       if (wasSelected && !selected) annotations[registryDefault] = 'false';
-      const key = '.dockerconfigjson';
-      const value = draft.data?.[key];
-      const changed = value !== (detail._originData.data as Record<string, string>)?.[key];
-      if (changed || Object.keys(annotations).length) {
+      const original: Record<string, string> = detail._originData.data || {};
+      const current = draft.data || {};
+      const keys = new Set([...Object.keys(original), ...Object.keys(current)]);
+      const data = Object.fromEntries(
+        [...keys]
+          .filter(key => original[key] !== current[key])
+          .map(key => [key, current[key] ?? null]),
+      );
+      if (Object.keys(data).length || Object.keys(annotations).length) {
         await secretStore.patch(params, {
           metadata: { uid: detail.uid, resourceVersion: detail.resourceVersion, annotations },
-          ...(changed ? { data: { [key]: value } } : {}),
+          data,
         });
       }
       if (selected && !wasSelected) return secretStore.selectProjectDefaultRegistry(params, detail);
@@ -63,7 +78,7 @@ export default function RegistryEditModal({
     },
   );
   return (
-    <Modal
+    <RegistryModal
       visible
       width={960}
       title={t('EDIT_SETTINGS')}
@@ -72,21 +87,37 @@ export default function RegistryEditModal({
         if (!isLoading) onCancel?.();
       }}
       confirmLoading={isLoading}
-      okText={t('OK')}
-      okButtonProps={{ disabled: !!error }}
+      okText={t('REGISTRY_DIALOG_OK')}
+      okButtonProps={{ disabled: !!error || editingData, shadow: false }}
       onOk={() => {
-        if (!error && !isLoading) mutate();
+        if (!error && !isLoading && !editingData) mutate();
       }}
     >
-      <Field label={t('TYPE')}>
-        <Select
-          disabled
-          value={detail.type}
-          options={[{ value: detail.type, label: t('IMAGE_REGISTRY_INFORMATION') }]}
+      <RegistryForm hidden={editingData}>
+        <Field label={t('TYPE')}>
+          <Select
+            disabled
+            className="type-select"
+            value={detail.type}
+            options={[{ value: detail.type, label: t('IMAGE_REGISTRY_INFORMATION') }]}
+          />
+        </Field>
+        <RegistryFields
+          key={registryRevision}
+          draft={draft}
+          cluster={cluster}
+          onChange={setDraft}
         />
-      </Field>
-      <RegistryFields draft={draft} cluster={cluster} onChange={setDraft} />
-      {error && <Alert type="error">{t(error)}</Alert>}
-    </Modal>
+      </RegistryForm>
+      <DataEntries
+        data={draft.data || {}}
+        secret
+        maskValues
+        editing={editingData}
+        onEdit={setEditingData}
+        onChange={updateEntries}
+      />
+      {error && !editingData && <Alert type="error">{t(error)}</Alert>}
+    </RegistryModal>
   );
 }

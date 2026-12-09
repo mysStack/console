@@ -9,6 +9,7 @@ export default function DataEntries({
   secret,
   onChange,
   reservedKey,
+  maskValues,
   editing,
   onEdit,
 }: {
@@ -16,6 +17,7 @@ export default function DataEntries({
   secret: boolean;
   onChange: (data: Record<string, string>) => void;
   reservedKey?: string;
+  maskValues?: boolean;
   editing: boolean;
   onEdit: (editing: boolean) => void;
 }) {
@@ -53,6 +55,7 @@ export default function DataEntries({
       <Field label={t('DATA')} required={secret}>
         <DataList
           value={data}
+          maskValues={maskValues}
           module={secret ? 'secrets' : 'configmaps'}
           icon={secret ? 'key' : 'hammer'}
           onChange={onChange}
