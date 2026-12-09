@@ -17,6 +17,8 @@ export const Wrapper = styled.div`
     }
 
     pre {
+      font-size: 12px;
+      line-height: 1.67;
       margin-top: 8px;
       padding: 12px;
       border-radius: 4px;
