@@ -53,8 +53,8 @@ function SecretSettings(
   ref: Ref<SecretSettingRef>,
 ) {
   const [secretChanged, setSecretChanged] = useStore<boolean>('secretChanged');
-  const [formData] = useState<OriginalSecret>(
-    get(formTemplate, MODULE_KIND_MAP[module], formTemplate),
+  const [formData] = useState<OriginalSecret>(() =>
+    cloneDeep(get(formTemplate, MODULE_KIND_MAP[module], formTemplate)),
   );
   const [fedFormTemplate, setFedFormTemplate] = useState({});
   const [type, setType] = useState<string>();
@@ -122,7 +122,13 @@ function SecretSettings(
     }
   };
 
+  const keepDataDraft = () => {
+    const data = form.getFieldValue('data');
+    if (data !== undefined) set(fedFormTemplate, 'data', { ...data });
+  };
+
   const showDataForm = () => {
+    keepDataDraft();
     setState('data');
     setSelectDataKey('');
   };
@@ -152,6 +158,7 @@ function SecretSettings(
   };
 
   const handleDataItemEdit = (key: string) => {
+    keepDataDraft();
     setState('data');
     setSelectDataKey(key);
   };

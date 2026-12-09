@@ -20,6 +20,7 @@ import {
 } from '@ks-console/shared';
 import type { FormattedSecret } from '@ks-console/shared';
 
+import { SECRET_TYPES } from '../../../../clusters/containers/Configuration/Secrets/constants';
 import SecretSettingEditModal from '../../../../clusters/components/SecretEditModal';
 
 import {
@@ -37,9 +38,6 @@ export default function SecretDetail(): JSX.Element {
   const defaultRegistry = useDefaultRegistryAction(cluster, () => ref.current?.refetch());
   const listPrefix = workspace
     ? `/${workspace}/clusters/${cluster}/projects/${namespace}/secrets`
-    : `/clusters/${cluster}/secrets`;
-  const prefix = workspace
-    ? `/${workspace}/clusters/${cluster}/projects/${namespace}`
     : `/clusters/${cluster}/secrets`;
   const tabs = [
     { path: 'detail', title: t('DATA') },
@@ -62,16 +60,14 @@ export default function SecretDetail(): JSX.Element {
     }
     navigate(listPrefix);
   };
-  const callback = () => {
-    navigate(prefix);
-  };
 
   const { editBaseInfo, editYaml, del } = useCommonActions({
+    deleteOkText: t('CONFIGURATION_DIALOG_OK'),
     store: secretStore,
     params: { cluster, name, namespace },
     callback: (action: string) => {
       if (action === 'delete') {
-        callback();
+        navigate(listPrefix);
       } else {
         ref.current?.refetch();
       }
@@ -82,7 +78,7 @@ export default function SecretDetail(): JSX.Element {
     ...registryDefaultAttributes(data),
     { label: t('CLUSTER_PL'), value: cluster ? cluster : '' },
     { label: t('PROJECT_PL'), value: data?.namespace },
-    { label: t('TYPE'), value: data?.type },
+    { label: t('TYPE'), value: SECRET_TYPES[data?.type] ? t(SECRET_TYPES[data.type]) : data?.type },
     {
       label: t('CREATION_TIME_TCAP'),
       value: data?.createTime ? formatTime(data?.createTime) : '',
@@ -133,6 +129,7 @@ export default function SecretDetail(): JSX.Element {
   const { mutate: mutateSecretSettingEdit, isLoading: isEditSecretLoading } = useSecretPutMutation(
     {},
     {
+      noGetDetail: true,
       onSuccess: () => {
         secretSettingEditModal.close();
         notify.success(t('UPDATE_SUCCESSFUL'));

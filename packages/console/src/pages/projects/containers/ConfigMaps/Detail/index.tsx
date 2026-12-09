@@ -32,9 +32,6 @@ export default function ConfigMapDetail(): JSX.Element {
   const listPrefix = workspace
     ? `/${workspace}/clusters/${cluster}/projects/${namespace}/configmaps`
     : `/clusters/${cluster}/configmaps`;
-  const prefix = workspace
-    ? `/${workspace}/clusters/${cluster}/projects/${namespace}`
-    : `/clusters/${cluster}/configmaps`;
   const tabs = [
     { path: 'detail', title: t('DATA') },
     { path: 'revision-control', title: t('CONFIG_HISTORY_TITLE') },
@@ -70,16 +67,13 @@ export default function ConfigMapDetail(): JSX.Element {
     },
   ];
 
-  const callback = () => {
-    navigate(prefix);
-  };
-
   const { editBaseInfo, editYaml, del } = useCommonActions({
+    deleteOkText: t('CONFIGURATION_DIALOG_OK'),
     store: configMapStore,
     params: { cluster, name, namespace },
     callback: (action: string) => {
       if (action === 'delete') {
-        callback();
+        navigate(listPrefix);
       } else {
         ref.current?.refetch();
       }
@@ -126,6 +120,7 @@ export default function ConfigMapDetail(): JSX.Element {
     useConfigMapPutMutation(
       {},
       {
+        noGetDetail: true,
         onSuccess: () => {
           configMapSettingEditModal.close();
           notify.success(t('UPDATE_SUCCESSFUL'));

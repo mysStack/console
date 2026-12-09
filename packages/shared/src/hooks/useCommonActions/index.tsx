@@ -42,11 +42,17 @@ type CallbackType = 'editBaseInfo' | 'editYaml' | 'delete';
 
 interface CommonActionProps {
   store?: any;
+  deleteOkText?: string;
   callback?: (type: CallbackType) => void;
   params?: PathParams;
 }
 
-const useCommonActions = ({ store, callback = () => {}, params = {} }: CommonActionProps) => {
+const useCommonActions = ({
+  store,
+  deleteOkText,
+  callback = () => {},
+  params = {},
+}: CommonActionProps) => {
   const modal = useModal();
   const [form] = useForm();
   const codeEditorRef = createRef<CodeEditorRef>();
@@ -185,6 +191,7 @@ const useCommonActions = ({ store, callback = () => {}, params = {} }: CommonAct
         <DeleteConfirmContent
           onOk={onOk || handleOk}
           resource={items}
+          okText={deleteOkText}
           type={type || store.module}
           onCancel={() => {
             onCancel();

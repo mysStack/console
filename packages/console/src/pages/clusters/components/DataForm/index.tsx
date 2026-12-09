@@ -12,6 +12,7 @@ import AutoSizeTextarea from 'react-textarea-autosize';
 import { Icon, safeAtob, safeBtoa } from '@ks-console/shared';
 import { useCacheStore as useStore } from '@ks-console/shared';
 import { DefaultWrapper, FormWrapper } from './styles';
+import { dataKeyError } from './dataKey';
 import { DataFormRef } from '../SecretSettings';
 
 interface Props {
@@ -50,22 +51,11 @@ function SecretDataForm(
     onCancel();
   };
 
-  const handleSubmit = (callback: Function) => {
-    form.validateFields().then((data: any) => {
-      const { key, value } = data;
+  useImperativeHandle(ref, () => ({ handleSubmit: () => form.submit() }));
 
-      onOk({ [trim(key)]: module === 'configmaps' ? value : safeBtoa(value) });
-      if (callback) {
-        callback();
-      }
-    });
+  const saveEntry = ({ key, value = '' }: FormValues) => {
+    onOk({ [trim(key)]: module === 'configmaps' ? value : safeBtoa(value) });
   };
-
-  useImperativeHandle(ref, () => {
-    return {
-      handleSubmit,
-    };
-  });
 
   return (
     <DefaultWrapper>
@@ -73,11 +63,22 @@ function SecretDataForm(
         <a className="custom-icon" onClick={handleGoBack}>
           <Icon name={'return'} />
         </a>
-        {!detail[selectKey] ? t('ADD_DATA_TCAP') : t('EDIT_DATA_TCAP')}
+        {!selectKey ? t('ADD_DATA_TCAP') : t('EDIT_DATA_TCAP')}
       </h6>
       <FormWrapper>
-        <Form initialValues={formData} ref={formRef} form={form}>
-          <FormItem label={t('DATA_KEY')} name={'key'}>
+        <Form initialValues={formData} ref={formRef} form={form} onFinish={saveEntry}>
+          <FormItem
+            label={t('DATA_KEY')}
+            name="key"
+            rules={[
+              {
+                validator: (_, value) => {
+                  const message = dataKeyError(trim(value), detail, selectKey);
+                  return message ? Promise.reject(new Error(t(message))) : Promise.resolve();
+                },
+              },
+            ]}
+          >
             <Input />
           </FormItem>
           <FormItem label={t('DATA_VALUE')} name={'value'}>

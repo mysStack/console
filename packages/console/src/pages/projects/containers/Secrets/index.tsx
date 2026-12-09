@@ -71,6 +71,7 @@ function Secrets(): JSX.Element {
   const { mutate: mutateSecretSettingEdit, isLoading: isEditSecretLoading } = usePutMutation(
     {},
     {
+      noGetDetail: true,
       onSuccess: () => {
         // eslint-disable-next-line @typescript-eslint/no-use-before-define
         handleCloseSecretEditModal();
@@ -101,6 +102,7 @@ function Secrets(): JSX.Element {
   };
 
   const { editBaseInfo, editYaml, del } = useCommonActions({
+    deleteOkText: t('CONFIGURATION_DIALOG_OK'),
     store: secretStore,
     params: { cluster },
     callback,
@@ -219,24 +221,17 @@ function Secrets(): JSX.Element {
       ),
     },
     {
-      title: t('PROJECT'),
-      field: 'namespace',
-      canHide: true,
-      width: '16%',
-      render: ns => <Link to={`${projectPrefix}/${ns}`}>{ns}</Link>,
-    },
-    {
       title: t('TYPE'),
       field: 'type',
       canHide: true,
-      width: '20%',
+      width: '24%',
       render: type => (type ? (SECRET_TYPES[type] ? t(SECRET_TYPES[type]) : type) : ''),
     },
     {
       title: t('SECRET_FIELD_COUNT'),
       field: 'data',
       canHide: true,
-      width: '12%',
+      width: '20%',
       render: data => (data && Object.keys(data)?.length) ?? 0,
     },
     {
@@ -267,6 +262,7 @@ function Secrets(): JSX.Element {
 
     mutateSecretSettingEdit({
       params: {
+        cluster,
         name: activeRecord?.name,
         namespace: activeRecord?.namespace,
       },

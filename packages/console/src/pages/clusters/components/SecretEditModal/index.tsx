@@ -80,7 +80,9 @@ function SecretEditModal({
   const handleOk = () => {
     secretForm.validateFields().then((data: any) => {
       if (data) {
-        onOk(data);
+        const fixedFields =
+          detail.type === 'kubernetes.io/tls' || detail.type === 'kubernetes.io/basic-auth';
+        onOk(fixedFields ? { ...data, data: { ...detail._originData.data, ...data.data } } : data);
         secretForm.submit();
       }
     });
@@ -105,7 +107,7 @@ function SecretEditModal({
       title={t('EDIT_SETTINGS')}
       titleIcon={<Pen size={20} />}
       onOk={handleOk}
-      okText={t('OK')}
+      okText={t('CONFIGURATION_DIALOG_OK')}
       onCancel={handleCancelModal}
       visible={visible}
       okButtonProps={{ disabled: !!secretChanged }}

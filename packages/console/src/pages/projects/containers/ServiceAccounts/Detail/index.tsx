@@ -61,6 +61,7 @@ function ServiceAccountDetail(): JSX.Element {
   ];
 
   const { editBaseInfo, editYaml, del } = useCommonActions({
+    deleteOkText: t('CONFIGURATION_DIALOG_OK'),
     store: serviceAccountStore,
     params: { cluster, name, namespace },
     callback: (action: string) => {

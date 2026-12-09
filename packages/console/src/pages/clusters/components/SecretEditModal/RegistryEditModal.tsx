@@ -87,7 +87,7 @@ export default function RegistryEditModal({
         if (!isLoading) onCancel?.();
       }}
       confirmLoading={isLoading}
-      okText={t('REGISTRY_DIALOG_OK')}
+      okText={t('CONFIGURATION_DIALOG_OK')}
       okButtonProps={{ disabled: !!error || editingData, shadow: false }}
       onOk={() => {
         if (!error && !isLoading && !editingData) mutate();

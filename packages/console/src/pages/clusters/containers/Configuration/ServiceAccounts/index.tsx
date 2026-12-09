@@ -85,6 +85,7 @@ function ServiceAccounts({ workspace: workspaceProp }: Props = {}): JSX.Element 
   };
 
   const { editBaseInfo, editYaml, del } = useCommonActions({
+    deleteOkText: namespace ? t('CONFIGURATION_DIALOG_OK') : undefined,
     store: serviceAccountStore,
     params: { cluster },
     callback,
@@ -230,7 +231,7 @@ function ServiceAccounts({ workspace: workspaceProp }: Props = {}): JSX.Element 
 
   const table = {
     ref: tableRef,
-    columns,
+    columns: namespace ? columns.filter(column => column.field !== 'namespace') : columns,
     toolbarRight: renderTableActions({}),
     batchActions: renderBatchActions({}),
   };

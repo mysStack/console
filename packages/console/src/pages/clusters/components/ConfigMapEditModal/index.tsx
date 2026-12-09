@@ -69,7 +69,6 @@ function ConfigMapEditModal({
 
   const handleSubmit = () => {
     secretSettingRef?.current?.dataFormRef?.current?.handleSubmit();
-    setSecretChanged(false);
   };
 
   const handleCancelModal = () => {
@@ -85,7 +84,7 @@ function ConfigMapEditModal({
       title={t('EDIT_SETTINGS')}
       icon="pen"
       onOk={handleOk}
-      okText={t('OK')}
+      okText={t('CONFIGURATION_DIALOG_OK')}
       onCancel={handleCancelModal}
       visible={visible}
       okButtonProps={{ disabled: !!secretChanged }}

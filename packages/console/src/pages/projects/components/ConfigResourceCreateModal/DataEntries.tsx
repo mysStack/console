@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Button, Input, Textarea } from '@kubed/components';
 import { safeAtob, safeBtoa } from '@ks-console/shared';
 import Field from '../../../clusters/components/SecretSettings/ImagerRegistry/Wrapper';
+import { dataKeyError } from '../../../clusters/components/DataForm/dataKey';
 import DataList from '../../../clusters/components/DataList';
 
 export default function DataEntries({
@@ -34,15 +35,9 @@ export default function DataEntries({
     onEdit(true);
   }
   function save() {
-    if (!/^[\w.\-]{1,253}$/.test(key) || key === '.' || key.startsWith('..')) {
-      setError(t('CONFIG_DATA_KEY_RULE'));
-      return;
-    }
-    if (
-      key === reservedKey ||
-      (originalKey !== key && Object.prototype.hasOwnProperty.call(data, key))
-    ) {
-      setError(t('KEY_EXIST_DESC'));
+    const message = dataKeyError(key, data, originalKey, reservedKey);
+    if (message) {
+      setError(t(message));
       return;
     }
     const next = { ...data };

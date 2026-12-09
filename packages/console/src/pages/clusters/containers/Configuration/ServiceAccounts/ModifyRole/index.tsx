@@ -4,12 +4,11 @@
  */
 
 import React from 'react';
-import { Role } from '@kubed/icons';
+import { Icon, roleStore } from '@ks-console/shared';
 import styled from 'styled-components';
 import { useQuery } from 'react-query';
 import { Form, FormItem, Modal, Select, Text, useForm } from '@kubed/components';
 
-import { roleStore } from '@ks-console/shared';
 import type {
   FormattedRole,
   OriginalServiceAccount,
@@ -54,22 +53,25 @@ function ModifyServiceAccountRole({
   const handleOk = () => form.submit();
   const { fetchList } = roleStore('roles');
 
-  const { data: roles = [] } = useQuery<FormattedRole[]>(['roles'], async () => {
-    const res = await fetchList({
-      cluster: detail?.cluster,
-      namespace: detail?.namespace,
-      limit: -1,
-      annotation: 'kubesphere.io/creator',
-    } as any);
+  const { data: roles = [] } = useQuery<FormattedRole[]>(
+    ['roles', 'serviceaccount', detail.cluster, detail.namespace],
+    async () => {
+      const res = await fetchList({
+        cluster: detail?.cluster,
+        namespace: detail?.namespace,
+        limit: -1,
+        sortBy: 'createTime',
+      } as any);
 
-    return res.data;
-  });
+      return res.data;
+    },
+  );
 
   return (
     <Modal
-      width={691}
+      width={600}
       visible={visible}
-      titleIcon={<Role size={20} />}
+      titleIcon={<Icon name="client" size={20} />}
       title={t('CHANGE_ROLE')}
       confirmLoading={confirmLoading}
       onCancel={onCancel}
@@ -88,10 +90,10 @@ function ModifyServiceAccountRole({
           help={t('SERVICE_ACCOUNT_PROJECT_ROLE_DESC')}
         >
           <Select optionLabelProp="value">
-            {roles.map(({ name, description }, index) => (
-              <Select.Option key={`${index}_${name}`} value={name}>
+            {roles.map(({ name, description }) => (
+              <Select.Option key={name} value={name}>
                 <OptionName>{name}</OptionName>
-                <OptionDescription>{description || ''}</OptionDescription>
+                <OptionDescription>{description ? t(description) : ''}</OptionDescription>
               </Select.Option>
             ))}
           </Select>

@@ -49,6 +49,7 @@ function ConfigMaps(): JSX.Element {
   const { mutate: mutateConfigMapSettingEdit, isLoading: isEditConfigMapLoading } = usePutMutation(
     {},
     {
+      noGetDetail: true,
       onSuccess: () => {
         // eslint-disable-next-line @typescript-eslint/no-use-before-define
         handleCloseConfigMapEditModal();
@@ -79,6 +80,7 @@ function ConfigMaps(): JSX.Element {
   };
 
   const { editBaseInfo, editYaml, del } = useCommonActions({
+    deleteOkText: t('CONFIGURATION_DIALOG_OK'),
     store: configMapStore,
     params: { cluster },
     callback,
@@ -181,17 +183,10 @@ function ConfigMaps(): JSX.Element {
       },
     },
     {
-      title: t('PROJECT'),
-      field: 'namespace',
-      canHide: true,
-      width: '22%',
-      render: ns => <Link to={`${projectPrefix}/${ns}`}>{ns}</Link>,
-    },
-    {
       title: t('FIELDS'),
       field: 'data',
       canHide: true,
-      width: '13%',
+      width: '33%',
       render: data => (data && Object.keys(data) ? Object.keys(data).join(',') : ''),
     },
     {
@@ -222,6 +217,7 @@ function ConfigMaps(): JSX.Element {
 
     mutateConfigMapSettingEdit({
       params: {
+        cluster,
         name: activeRecord?.name,
         namespace: activeRecord?.namespace,
       },

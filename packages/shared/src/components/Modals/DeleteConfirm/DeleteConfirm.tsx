@@ -32,6 +32,7 @@ interface DeleteConfirmContentProps {
   tip?: string;
   desc?: ReactNode;
   child?: ReactNode;
+  okText?: string;
   onOk?: (data: any[] | undefined) => void;
   onCancel?: () => void;
 }
@@ -69,6 +70,7 @@ export function DeleteConfirmContent({
   onCancel = () => {},
   onOk = () => {},
   child,
+  okText,
 }: // ...rest
 DeleteConfirmContentProps) {
   // @ts-ignore
@@ -177,7 +179,7 @@ DeleteConfirmContentProps) {
           disabled={confirmLoading || (resourceString ? resourceString !== confirmResource : false)}
           onClick={handleOk}
         >
-          {t('OK')}
+          {okText ?? t('OK')}
         </StyledButton>
       </Footer>
     </>

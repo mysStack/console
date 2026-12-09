@@ -11,7 +11,7 @@ import DataForm from '../DataForm';
 import DataList from '../DataList';
 import { useCacheStore as useStore } from '@ks-console/shared';
 import { StyledForm } from './styles';
-import { get, set } from 'lodash';
+import { cloneDeep, get, set } from 'lodash';
 import { Constants } from '@ks-console/shared';
 
 import { SecretSettingRef } from '../SecretEditModal';
@@ -37,8 +37,8 @@ export interface DataFormRef {
 
 function ConfigMapSettings({ form, formTemplate, isFederated }: Props, ref: Ref<SecretSettingRef>) {
   const [secretChanged, setSecretChanged] = useStore<boolean>('secretChanged');
-  const [formData] = useState<OriginalConfigMap>(
-    get(formTemplate, MODULE_KIND_MAP[module], formTemplate),
+  const [formData] = useState<OriginalConfigMap>(() =>
+    cloneDeep(get(formTemplate, MODULE_KIND_MAP[module], formTemplate)),
   );
   const [fedFormTemplate, setFedFormTemplate] = useState({});
 
@@ -56,7 +56,13 @@ function ConfigMapSettings({ form, formTemplate, isFederated }: Props, ref: Ref<
     form.resetFields();
   }, [secretChanged]);
 
+  const keepDataDraft = () => {
+    const data = form.getFieldValue('data');
+    if (data !== undefined) set(fedFormTemplate, 'data', { ...data });
+  };
+
   const showDataForm = () => {
+    keepDataDraft();
     setState('data');
     setSelectDataKey('');
   };
@@ -86,6 +92,7 @@ function ConfigMapSettings({ form, formTemplate, isFederated }: Props, ref: Ref<
   };
 
   const handleDataItemEdit = (key: string) => {
+    keepDataDraft();
     setState('data');
     setSelectDataKey(key);
   };
