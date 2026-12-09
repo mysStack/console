@@ -133,7 +133,7 @@ module.exports = {
   'Please select project': '请选择业务',
   NAV_PROJECTS: '业务',
   SET_AS_DEFAULT_REGISTRY_DESC:
-    '每个业务只能设置一个默认镜像仓库。确认后，此仓库将成为该业务的默认镜像仓库。',
+    '设置镜像服务为默认镜像服务。如果没有特别指定，系统将使用默认镜像服务中的镜像创建容器。每个业务只允许存在一个默认镜像服务。',
   PROJECT_CPU_USAGE: '业务 CPU 用量',
   NS_STORAGE_QUOTA_DESC: '可以对业务下的存储资源总量进行限制。',
   KS_DESCRIPTION:

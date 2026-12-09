@@ -7,10 +7,26 @@ import { H5, ModalBody } from '../EditDefaultStorageClass/styles';
 import { getDisplayName, Icon, invalidateResourceList, secretStore } from '@ks-console/shared';
 import type { FormattedSecret } from '@ks-console/shared';
 
+const RegistryModal = styled(Modal)`
+  .kubed-modal-footer {
+    background-color: #f9fbfd;
+
+    button {
+      min-width: 72px;
+    }
+
+    button + button {
+      margin-left: 12px;
+    }
+  }
+`;
+
 const ConfirmationBody = styled(ModalBody)`
   overflow-wrap: anywhere;
   p {
-    margin: 12px 0 0;
+    color: #4a5974;
+    line-height: 1.67;
+    margin: 20px 0 0;
   }
 `;
 
@@ -58,15 +74,16 @@ export function useDefaultRegistryAction(cluster: string | undefined, refresh: (
       onClick: setTarget,
     },
     dialog: target && (
-      <Modal
+      <RegistryModal
         visible
         width={520}
         style={{ maxWidth: 'calc(100vw - 32px)' }}
         header={null}
         closable={false}
-        aria-label={t('SET_AS_DEFAULT_REPOSITORY')}
+        aria-label={t('SET_AS_DEFAULT')}
         confirmLoading={isLoading}
         okText={t('OK')}
+        okButtonProps={{ shadow: false }}
         cancelText={t('CANCEL')}
         onCancel={() => {
           if (!isLoading) setTarget(undefined);
@@ -78,14 +95,11 @@ export function useDefaultRegistryAction(cluster: string | undefined, refresh: (
         <ConfirmationBody>
           <H5 as="h2" style={{ margin: 0 }}>
             <Information fill="#41b1ea" color="#fff" size={18} />
-            &nbsp;&nbsp;{t('SET_AS_DEFAULT_REPOSITORY')}
+            &nbsp;&nbsp;{t('SET_AS_DEFAULT')}
           </H5>
-          <p>
-            {target.namespace} / <strong>{target.name}</strong>
-          </p>
           <p>{t('SET_AS_DEFAULT_REGISTRY_DESC')}</p>
         </ConfirmationBody>
-      </Modal>
+      </RegistryModal>
     ),
   };
 }
