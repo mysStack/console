@@ -119,6 +119,10 @@ const renderAuthentication = async (ctx, params, themePromise = getTheme(ctx)) =
   });
 };
 
+const overviewEntry = require('../../packages/bootstrap/assets/v3dist/manifest.json').entrypoints
+  .main;
+const overviewLocales = require('../../packages/bootstrap/assets/v3dist/manifest.locale.json');
+
 const renderV3Index = async (ctx, params, themePromise = getTheme(ctx)) => {
   const themeData = await themePromise;
   // eslint-disable-next-line @typescript-eslint/naming-convention
@@ -126,10 +130,12 @@ const renderV3Index = async (ctx, params, themePromise = getTheme(ctx)) => {
   const { theme, defaultTheme, logo } = _theme;
   const useDefaultTheme = !startsWith(logo, '/theme');
 
-  const manifest = await getV3Manifest('main');
-  const localeManifest = await getV3LocaleManifest();
+  const isClusterOverview = /^\/consolev3\/clusters\/[^/]+\/overview\/?$/.test(ctx.path);
+  const manifest = isClusterOverview ? overviewEntry : await getV3Manifest('main');
+  const localeManifest = isClusterOverview ? overviewLocales : await getV3LocaleManifest();
 
   await ctx.render('consolev3', {
+    bundlePrefix: isClusterOverview ? '/dist/cluster-overview' : '/dist/v3dist',
     manifest,
     isDev: global.MODE_DEV,
     title: clientConfig.title,

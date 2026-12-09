@@ -351,3 +351,22 @@ test('authenticated index preloads only the learned installed bundle without alt
   await anonymousView.renderView(anonymous);
   assert.equal(anonymous.rendered[0].data.extPreload, undefined);
 });
+
+test('only the cluster overview uses the archived content-only dashboard', async () => {
+  const { view } = loadView();
+  for (const [path, overview] of [
+    ['/consolev3/clusters/host/overview', true],
+    ['/consolev3/clusters/member-a/overview/', true],
+    ['/consolev3/dashboard', false],
+    ['/consolev3/clusters/host/projects/demo/overview', false],
+  ]) {
+    const ctx = context();
+    ctx.path = path;
+    await view.renderV3View(ctx);
+    const { data } = ctx.rendered[0];
+    assert.equal(data.bundlePrefix, overview ? '/dist/cluster-overview' : '/dist/v3dist');
+    assert.equal(data.manifest.js.includes('v3.fixture.js'), !overview);
+    const globals = JSON.parse(decodeURIComponent(data.globals));
+    assert.equal(Boolean(globals.localeManifest['locale-zh.json']), overview);
+  }
+});

@@ -1,4 +1,3 @@
-<% var bundlePrefix = '/dist/v3dist' %>
 <!doctype html>
 <html lang="en">
   <head>
@@ -11,7 +10,8 @@
       <%- include('../public/loading.css') %>
       /* The standalone console compensates for a viewport scrollbar. Inside the
          host, that calculation also subtracts the sidebar and page padding. */
-      :host(wujie-app[data-wujie-id="consolev3"]) html {
+      :host(wujie-app[data-wujie-id="consolev3"]) html,
+      :host(wujie-app[data-wujie-id="clusterOverview"]) html {
         margin-right: 0;
       }
     </style>

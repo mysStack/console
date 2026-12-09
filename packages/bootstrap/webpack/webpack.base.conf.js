@@ -6,6 +6,7 @@
 const fs = require('fs-extra');
 const { config, systemImports, KUBESPHERE_EDITION, lazyIconsRule } = require('./config');
 const webpack = require('webpack');
+const clusterOverviewAssets = require('./clusterOverviewAssets');
 const WebpackBar = require('webpackbar');
 const { merge } = require('webpack-merge');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
@@ -95,6 +96,7 @@ const webpackBaseConfig = merge(configs, {
     new ForkTsCheckerWebpackPlugin(),
     new CopyWebpackPlugin({
       patterns: [
+        clusterOverviewAssets(config.assetsPath),
         {
           from: `${config.assetsPath}`,
           to: `${config.distAssetsPath}`,

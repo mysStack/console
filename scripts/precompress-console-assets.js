@@ -5,7 +5,7 @@ const zlib = require('node:zlib');
 // Generated V4 artifacts only. Keep the uncompressed file and the existing
 // filename, manifest, and extension ABI. koa-static/koa-send already negotiates
 // .gz/.br sidecars and koa-compress supplies Vary and the dynamic fallback.
-const dirs = ['dll', 'js', 'css', 'locales', 'entry'];
+const dirs = ['dll', 'js', 'css', 'locales', 'entry', 'cluster-overview'];
 const hashedAsset = /\.[a-f0-9]{8,}\.(?:dll\.js|js|css|json)$/i;
 const minSize = 2048;
 
