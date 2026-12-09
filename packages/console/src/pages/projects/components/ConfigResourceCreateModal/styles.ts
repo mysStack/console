@@ -4,6 +4,11 @@ import { ConfigurationDialog } from '../../../clusters/components/configurationD
 export const CreateModal = styled(ConfigurationDialog)`
   padding-bottom: 0;
 
+  .kubed-modal-title > div {
+    display: flex;
+    align-items: center;
+  }
+
   .kubed-modal-footer {
     padding: 12px 20px;
     background: #f9fbfd;
@@ -60,6 +65,15 @@ export const StandardFieldWidth = styled.div`
   & + .wrapper,
   & + .registry-fields {
     margin-top: 12px;
+  }
+
+  .control textarea[name='kubesphere.io/description'] {
+    resize: vertical;
+    min-height: 52px;
+  }
+
+  .control:has(textarea[name='kubesphere.io/description']) .desc {
+    margin-top: 10px;
   }
 
   .control > :first-child {
