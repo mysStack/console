@@ -3,15 +3,12 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from 'react-query';
 import { get } from 'lodash';
 import { Button, Loading } from '@kubed/components';
-import { Project } from '@kubed/icons';
 import {
-  ClusterAliasName,
   FormattedNamespace,
   getDisplayName,
   getPath,
   Icon,
   Image,
-  isMultiCluster,
   hasClusterModule,
   hasKSModule,
   hasPermission,
@@ -22,7 +19,8 @@ import {
   openpitrixStore,
   useUrl,
 } from '@ks-console/shared';
-import ResourceStatus from '../../../clusters/containers/Projects/detail/ResourceStatus';
+import { ProjectCounts, ProjectUsage, ProjectInfo, ProjectMembers } from './ProjectSummaryCards';
+import ProjectItemQuota from '../../../clusters/containers/Projects/detail/Quota/ProjectItemQuota';
 import { useQueryProjectLimitRanges } from '../../../clusters/stores/project';
 import { useProjectEditDefaultQuotasModal } from '../../../clusters/containers/Projects/hooks/useProjectModals';
 import { useProjectEditQuotasModal } from '../../../../actions/project';
@@ -33,12 +31,6 @@ import {
   AppTile,
   AppsGrid,
   AppsHeader,
-  BannerDetails,
-  BannerHeader,
-  BannerHeadline,
-  BannerImage,
-  BannerText,
-  BaseBanner,
   HelpCard,
   HelpHeader,
   HelpLink,
@@ -216,46 +208,20 @@ function OverviewContent() {
       <OverviewTitle>{t('OVERVIEW')}</OverviewTitle>
       <OverviewColumns>
         <section>
-          <BaseBanner data-test="native-overview-base">
-            <BannerHeader>
-              <Project size={40} />
-              <BannerHeadline>
-                <div title={getDisplayName(detail)}>{getDisplayName(detail)}</div>
-                <p title={detail.description}>{detail.description || '-'}</p>
-              </BannerHeadline>
-            </BannerHeader>
-            <BannerDetails>
-              {isMultiCluster() && (
-                <BannerText>
-                  <div>
-                    <ClusterAliasName cluster={cluster} />
-                  </div>
-                  <p>{t('CLUSTER')}</p>
-                </BannerText>
-              )}
-              <BannerText>
-                <div>
-                  <Link to={'/workspaces/' + workspace + '/overview'}>{workspace}</Link>
-                </div>
-                <p>{t('WORKSPACE')}</p>
-              </BannerText>
-              <BannerText>
-                <div>{detail.creator || '-'}</div>
-                <p>{t('CREATOR')}</p>
-              </BannerText>
-            </BannerDetails>
-            <BannerImage src="/assets/project-overview.svg" alt="" />
-          </BaseBanner>
+          <ProjectCounts scope={scope} />
+          {!!hasClusterModule(cluster, 'whizard-monitoring') && <ProjectUsage scope={scope} />}
+          <ProjectItemQuota params={scope} summary />
           {canEdit && (
             <QuotaReminders key={cluster + '/' + namespace} scope={scope} detail={detail} />
           )}
           {hasKSModule('openpitrix') && <ProjectApps scope={scope} />}
-          <ResourceStatus
-            enablePhysical
-            resourceLink={(module, status) => getProjectResourceHref(scope, module, status)}
-          />
         </section>
         <aside>
+          <ProjectInfo scope={scope} detail={detail} />
+          <ProjectMembers scope={scope} />
+          {!!hasClusterModule(cluster, 'whizard-monitoring') && (
+            <ProjectRank key={cluster + '/' + namespace} scope={scope} />
+          )}
           {(docsMembers || docsGateway) && (
             <HelpCard data-test="native-overview-help">
               <HelpHeader>
@@ -277,9 +243,6 @@ function OverviewContent() {
                 </HelpLink>
               )}
             </HelpCard>
-          )}
-          {!!hasClusterModule(cluster, 'whizard-monitoring') && (
-            <ProjectRank key={cluster + '/' + namespace} scope={scope} />
           )}
         </aside>
       </OverviewColumns>

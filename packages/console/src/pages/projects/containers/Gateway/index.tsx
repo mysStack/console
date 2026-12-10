@@ -4,13 +4,13 @@
  */
 
 import React from 'react';
-import ConsoleV3ResourceList from '../../../../components/ConsoleV3ResourceList';
+import ExtensionPageEmbed from '../../../../components/ExtensionPageEmbed';
 import { useCacheStore as useStore } from '@ks-console/shared';
 
 function Gateway(): JSX.Element {
   const [wujieUrlPrefix] = useStore<string>('wujieUrlPrefix');
 
-  return <ConsoleV3ResourceList resource="gateways" url={`${wujieUrlPrefix}/gateways`} />;
+  return <ExtensionPageEmbed url={`${wujieUrlPrefix}/gateways`} />;
 }
 
 export default Gateway;

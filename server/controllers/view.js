@@ -130,12 +130,16 @@ const renderV3Index = async (ctx, params, themePromise = getTheme(ctx)) => {
   const { theme, defaultTheme, logo } = _theme;
   const useDefaultTheme = !startsWith(logo, '/theme');
 
-  const isClusterOverview = /^\/consolev3\/clusters\/[^/]+\/overview\/?$/.test(ctx.path);
-  const manifest = isClusterOverview ? overviewEntry : await getV3Manifest('main');
-  const localeManifest = isClusterOverview ? overviewLocales : await getV3LocaleManifest();
+  const useBundledPage =
+    /^\/consolev3\/clusters\/[^/]+\/overview\/?$/.test(ctx.path) ||
+    /^\/consolev3\/(?:workspaces\/[^/]+\/gateways|(?:(?:[^/]+\/)?clusters\/[^/]+\/(?:projects\/[^/]+\/)?)(?:gateways|custom-monitoring))(?:\/|$)/.test(
+      ctx.path,
+    );
+  const manifest = useBundledPage ? overviewEntry : await getV3Manifest('main');
+  const localeManifest = useBundledPage ? overviewLocales : await getV3LocaleManifest();
 
   await ctx.render('consolev3', {
-    bundlePrefix: isClusterOverview ? '/dist/cluster-overview' : '/dist/v3dist',
+    bundlePrefix: useBundledPage ? '/dist/cluster-overview' : '/dist/v3dist',
     manifest,
     isDev: global.MODE_DEV,
     title: clientConfig.title,

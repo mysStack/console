@@ -4,6 +4,11 @@
  */
 
 module.exports = {
+  BLOCK_STORAGE: '區塊儲存',
+  FILE_STORAGE: '檔案儲存',
+  OBJECT_STORAGE: '物件儲存',
+  RECENT_LOGIN_USERS: '最近登入使用者',
+  PROJECT_MEMBERS_AND_ROLES: '專案成員和角色',
   // Edit Quotas
   EDIT_QUOTAS: '編輯配額',
   QUOTA: 'Quota',

@@ -20,7 +20,7 @@ export const OverviewTitle = styled.h3`
 export const OverviewColumns = styled.div`
   display: grid;
   grid-template-columns: minmax(0, calc(66.6667% - 6px)) minmax(0, 1fr);
-  gap: 18px;
+  gap: 12px;
   & > section,
   & > aside {
     min-width: 0;
@@ -36,82 +36,6 @@ export const OverviewSurface = styled.div`
   box-shadow: 0 4px 8px 0 rgba(36, 46, 66, 0.06);
   margin-bottom: 12px;
   min-width: 0;
-`;
-
-export const BaseBanner = styled(OverviewSurface)`
-  position: relative;
-  min-height: 144px;
-  padding: 0 170px 0 12px;
-  overflow: hidden;
-  @media (max-width: 720px) {
-    padding-right: 12px;
-  }
-`;
-
-export const BannerHeader = styled.div`
-  position: relative;
-  height: 72px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  & > svg {
-    flex: 0 0 40px;
-  }
-`;
-
-export const BannerText = styled.div`
-  min-width: 0;
-  padding: 8px 12px;
-  background: ${mutedSurface};
-  border-radius: 4px;
-  & > div {
-    font-size: 12px;
-    line-height: 20px;
-    font-weight: 600;
-    color: ${title};
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  & > p {
-    margin: 0;
-    color: ${secondary};
-    font-size: 12px;
-    line-height: 20px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-`;
-
-export const BannerHeadline = styled(BannerText)`
-  flex: 1;
-  align-self: stretch;
-  margin-top: 12px;
-`;
-
-export const BannerDetails = styled.div`
-  display: flex;
-  min-width: 0;
-  padding: 0 8px 8px;
-  background: ${mutedSurface};
-  height: 72px;
-  border-radius: 4px 4px 0 0;
-  & > div {
-    max-width: 100%;
-  }
-`;
-
-export const BannerImage = styled.img`
-  position: absolute;
-  top: 0;
-  right: 12px;
-  width: 138px;
-  height: 120px;
-  pointer-events: none;
-  @media (max-width: 720px) {
-    display: none;
-  }
 `;
 
 export const QuotaNotice = styled(OverviewSurface)`

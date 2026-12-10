@@ -103,6 +103,7 @@ function ServiceAccounts({ workspace: workspaceProp }: Props = {}): JSX.Element 
         props: {
           color: 'secondary',
           shadow: true,
+          style: namespace ? { minWidth: 96 } : undefined,
         },
         onClick: serviceAccountCreateModal.open,
       },

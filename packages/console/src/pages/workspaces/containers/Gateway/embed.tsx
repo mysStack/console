@@ -5,14 +5,14 @@
 
 import React from 'react';
 import { useParams } from 'react-router-dom';
-import ConsoleV3AliveEmbed from '../../../../components/ConsoleV3AliveEmbed';
+import ExtensionPageEmbed from '../../../../components/ExtensionPageEmbed';
 
 const SettingEmbed = ({ component }: { component: string }) => {
   const { workspace } = useParams();
 
-  const url = `//${window.location.host}/workspaces/${workspace}/gateways/${component}`;
+  const url = `//${window.location.host}/consolev3/workspaces/${workspace}/gateways/${component}`;
 
-  return <ConsoleV3AliveEmbed url={url} />;
+  return <ExtensionPageEmbed url={url} />;
 };
 
 export default SettingEmbed;

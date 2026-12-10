@@ -5,12 +5,12 @@
 
 import React from 'react';
 import { useCacheStore as useStore } from '@ks-console/shared';
-import ConsoleV3AliveEmbed from '../../../../components/ConsoleV3AliveEmbed';
+import ExtensionPageEmbed from '../../../../components/ExtensionPageEmbed';
 
 function CustomMonitoring(): JSX.Element {
   const [wujieUrlPrefix] = useStore<string>('wujieUrlPrefix');
 
-  return <ConsoleV3AliveEmbed url={`${wujieUrlPrefix}/custom-monitoring`} />;
+  return <ExtensionPageEmbed url={`${wujieUrlPrefix}/custom-monitoring`} />;
 }
 
 export default CustomMonitoring;

@@ -352,12 +352,16 @@ test('authenticated index preloads only the learned installed bundle without alt
   assert.equal(anonymous.rendered[0].data.extPreload, undefined);
 });
 
-test('only the cluster overview uses the archived content-only dashboard', async () => {
+test('content-only pages select their matching runtime without changing workload embeds', async () => {
   const { view } = loadView();
   for (const [path, overview] of [
     ['/consolev3/clusters/host/overview', true],
     ['/consolev3/clusters/member-a/overview/', true],
     ['/consolev3/dashboard', false],
+    ['/consolev3/workspaces/dev/gateways/workspace', true],
+    ['/consolev3/team/clusters/host/projects/test/custom-monitoring', true],
+    ['/consolev3/clusters/host/gateways/cluster', true],
+    ['/consolev3/team/clusters/host/projects/test/deployments', false],
     ['/consolev3/clusters/host/projects/demo/overview', false],
   ]) {
     const ctx = context();

@@ -156,6 +156,7 @@ function ConfigMaps(): JSX.Element {
         props: {
           color: 'secondary',
           shadow: true,
+          style: { minWidth: 96 },
         },
         onClick: createConfigMapModal.open,
       },

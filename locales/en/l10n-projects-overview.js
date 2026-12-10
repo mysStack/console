@@ -4,6 +4,11 @@
  */
 
 module.exports = {
+  BLOCK_STORAGE: 'Block storage',
+  FILE_STORAGE: 'File storage',
+  OBJECT_STORAGE: 'Object storage',
+  RECENT_LOGIN_USERS: 'Recently Logged-in Users',
+  PROJECT_MEMBERS_AND_ROLES: 'Project Members and Roles',
   // Edit Quotas
   EDIT_QUOTAS: 'Edit Quotas',
   QUOTA: 'Quota',

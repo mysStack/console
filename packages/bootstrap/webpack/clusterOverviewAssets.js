@@ -12,7 +12,17 @@ const locales = require('../assets/v3dist/manifest.locale.json');
 // Keep the content-only overview and its lazy tools in a separate asset directory.
 module.exports = function clusterOverviewAssets(assetRoot) {
   const context = path.join(assetRoot, 'v3dist');
-  const entries = ['main', 'vendor', 'common', 'clusters', 'actions', 'terminal', 'react-ace'];
+  const entries = [
+    'main',
+    'vendor',
+    'common',
+    'clusters',
+    'projects',
+    'workspaces',
+    'actions',
+    'terminal',
+    'react-ace',
+  ];
   const files = new Set(
     entries.flatMap(name => ['js', 'css'].map(ext => manifest[name + '.' + ext])).filter(Boolean),
   );

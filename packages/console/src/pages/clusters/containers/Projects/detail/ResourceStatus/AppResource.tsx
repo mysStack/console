@@ -41,8 +41,7 @@ const APP_RESOURCE_METRIC_TYPES = [
 
 const { ICON_TYPES } = Constants;
 
-const getResourceData = (
-  data: Record<string, any>,
+export const getProjectResourceCounts = (
   quota: Record<string, any>,
   { data: status = {} }: Record<string, any>,
 ) => {
@@ -105,7 +104,7 @@ const getResourceData = (
       icon: ICON_TYPES.volumes,
       name: 'PERSISTENT_VOLUME_CLAIM',
       routeName: 'volumes',
-      num: used.persistentvolumeclaims || used['count/persistentvolumeclaims'],
+      num: used.persistentvolumeclaims ?? used['count/persistentvolumeclaims'],
       warnNum: status['persistent-volume-claims'],
       metric: 'namespace_pvc_count',
     },
@@ -122,7 +121,7 @@ const getResourceData = (
       icon: ICON_TYPES.ingresses,
       name: 'ROUTE',
       routeName: 'ingresses',
-      num: used['count/ingresses.extensions'],
+      num: used['count/ingresses.networking.k8s.io'] ?? used['count/ingresses.extensions'],
       metric: 'namespace_ingresses_extensions_count',
     },
   ];
@@ -160,8 +159,8 @@ const AppResource = (props: IAppResource) => {
   );
 
   const appResource = React.useMemo(
-    () => getResourceData(appData ?? {}, appQuota ?? {}, appStatus ?? {}),
-    [appData, appQuota, appStatus],
+    () => getProjectResourceCounts(appQuota ?? {}, appStatus ?? {}),
+    [appQuota, appStatus],
   );
 
   const handleWarnClick = (e: MouseEvent, item: Record<string, any>) => {
