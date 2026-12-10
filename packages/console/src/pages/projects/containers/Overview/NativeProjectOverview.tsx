@@ -1,15 +1,14 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from 'react-query';
 import { get } from 'lodash';
-import { Button, Loading, Select, Skeleton } from '@kubed/components';
+import { Button, Loading } from '@kubed/components';
 import { Project } from '@kubed/icons';
 import {
   ClusterAliasName,
   FormattedNamespace,
   getDisplayName,
   getPath,
-  getSuitableValue,
   Icon,
   Image,
   isMultiCluster,
@@ -27,8 +26,9 @@ import ResourceStatus from '../../../clusters/containers/Projects/detail/Resourc
 import { useQueryProjectLimitRanges } from '../../../clusters/stores/project';
 import { useProjectEditDefaultQuotasModal } from '../../../clusters/containers/Projects/hooks/useProjectModals';
 import { useProjectEditQuotasModal } from '../../../../actions/project';
+import ProjectRank from './ProjectRank';
 import { ModalProvider } from '../../../../components/useModal/ModalProvider';
-import { getProjectResourceHref, getScopedWorkloadRank, ProjectScope } from './nativeOverviewModel';
+import { getProjectResourceHref, ProjectScope } from './nativeOverviewModel';
 import {
   AppTile,
   AppsGrid,
@@ -46,123 +46,7 @@ import {
   OverviewSurface,
   OverviewTitle,
   QuotaNotice,
-  RankBar,
-  RankCard,
-  RankEmpty,
-  RankHeader,
-  RankRow,
-  RankRowContent,
-  SectionTitle,
 } from './nativeOverviewStyles';
-
-const rankMetrics = [
-  'workload_cpu_usage',
-  'workload_memory_usage_wo_cache',
-  'workload_net_bytes_transmitted',
-  'workload_net_bytes_received',
-];
-const metricUnits = ['cpu', 'memory', 'bandwidth', 'bandwidth'];
-const workloadRoutes: Record<string, string> = {
-  Deployment: 'deployments',
-  StatefulSet: 'statefulsets',
-  DaemonSet: 'daemonsets',
-};
-
-function ProjectRank({ scope }: { scope: ProjectScope }) {
-  const [metric, setMetric] = useState(rankMetrics[0]);
-  const query = useQuery(
-    ['nativeProjectOverviewRank', scope, metric],
-    () =>
-      request.get<never, any>('kapis/monitoring.kubesphere.io/v1beta1/workload_metrics', {
-        params: {
-          cluster: scope.cluster,
-          namespace: scope.namespace,
-          namespaces_filter: scope.namespace,
-          type: 'rank',
-          limit: 10,
-          sort_type: 'desc',
-          sort_metric: metric,
-          metrics_filter: [...rankMetrics, 'replica'].join('|'),
-        },
-        headers: { 'x-ignore-error-notify': 'true' },
-      }),
-    { retry: false },
-  );
-  const rows = getScopedWorkloadRank(query.data, metric, scope);
-  const rankIcons: Record<string, string> = {
-    Deployment: 'backup',
-    StatefulSet: 'stateful-set',
-    DaemonSet: 'deamon-set',
-    Pod: 'pod',
-  };
-  return (
-    <>
-      <SectionTitle>{t('TOP_5_FOR_RESOURCE_USAGE')}</SectionTitle>
-      <RankCard data-test="native-overview-rank">
-        <RankHeader>
-          <span>{t('RESOURCE_NAME')}</span>
-          <Select
-            value={metric}
-            options={rankMetrics.map(value => ({
-              value,
-              label: t('SORT_BY_' + value.toUpperCase()),
-            }))}
-            onChange={setMetric}
-          />
-        </RankHeader>
-        {query.isLoading ? (
-          <RankEmpty role="status" aria-label={t('LOADING')}>
-            <Skeleton height={20} width="85%" radius="sm" />
-            <Skeleton height={20} width="85%" radius="sm" />
-            <Skeleton height={20} width="85%" radius="sm" />
-          </RankEmpty>
-        ) : query.isError ? (
-          <RankEmpty role="status">{t('FAILED')}</RankEmpty>
-        ) : !rows.length ? (
-          <RankEmpty>
-            <Icon name="backup" size={32} />
-            <span>{t('NO_DATA')}</span>
-          </RankEmpty>
-        ) : (
-          rows.map((row, index) => {
-            const resource = workloadRoutes[row.kind];
-            const percent =
-              rows[0].value > 0 ? Math.min(100, (row.value * 100) / rows[0].value) : 0;
-            return (
-              <RankRow key={row.kind + ':' + row.name + ':' + index}>
-                <RankBar data-test="native-overview-rank-bar" style={{ width: percent + '%' }} />
-                <RankRowContent>
-                  <Icon name={rankIcons[row.kind] || 'backup'} size={40} variant="dark" />
-                  <div>
-                    <div title={row.name}>
-                      {resource ? (
-                        <Link
-                          to={
-                            getProjectResourceHref(scope, resource) +
-                            '/' +
-                            encodeURIComponent(row.name)
-                          }
-                        >
-                          {row.name}
-                        </Link>
-                      ) : (
-                        row.name
-                      )}
-                    </div>
-                    <p>{t(row.kind)}</p>
-                  </div>
-                  <strong>
-                    {getSuitableValue(row.value, metricUnits[rankMetrics.indexOf(metric)], '-')}
-                  </strong>
-                </RankRowContent>
-              </RankRow>
-            );
-          })
-        )}
-      </RankCard>
-    </>
-  );
-}
 
 function ProjectApps({ scope }: { scope: ProjectScope }) {
   const query = useQuery(

@@ -132,7 +132,28 @@ test('native overview retains the original illustrated compact project and help 
   assert.match(source, /<QuotaNotice data-test="native-overview-quota">/);
   assert.match(source, /<QuotaNotice data-test="native-overview-limits">/);
   assert.match(source, /<HelpCard data-test="native-overview-help">/);
-  assert.match(source, /TOP_5_FOR_RESOURCE_USAGE/);
-  assert.match(source, /<RankBar/);
+  assert.match(source, /<ProjectRank/);
   assert.match(source, /<ResourceStatus/);
+});
+
+test('ascending rank keeps the smallest scoped values and rejects missing samples', () => {
+  const response = {
+    results: [
+      {
+        metric_name: 'cpu',
+        data: {
+          result: [3, 0, null, '', 0.00016, 8, 4, 2].map((value, i) => ({
+            metric: { namespace: 'demo', workload: String(i), workload_type: 'Deployment' },
+            value: [1, value],
+          })),
+        },
+      },
+    ],
+  };
+  assert.deepEqual(
+    getScopedWorkloadRank(response, 'cpu', { cluster: 'host', namespace: 'demo' }, 'asc').map(
+      row => row.value,
+    ),
+    [0, 0.00016, 2, 3, 4],
+  );
 });

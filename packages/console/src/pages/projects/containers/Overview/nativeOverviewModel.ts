@@ -24,6 +24,9 @@ export function getScopedWorkloadRank(
   response: any,
   metricName: string,
   scope: Pick<ProjectScope, 'namespace' | 'cluster'>,
+  order: 'asc' | 'desc' = 'desc',
+  limit = 5,
+  workloadKind = '',
 ): { name: string; kind: string; value: number }[] {
   const result = response?.results?.find((item: any) => item.metric_name === metricName)?.data
     ?.result;
@@ -38,10 +41,13 @@ export function getScopedWorkloadRank(
       )
         return [];
       const name = String(metric.workload || '').replace(/^\w+:/, '');
-      const value = Number(item?.value?.[1]);
+      const sample = item?.value?.[1];
+      if (sample == null || String(sample).trim() === '') return [];
+      const value = Number(sample);
       if (!name || !Number.isFinite(value) || value < 0) return [];
       const rawKind = String(metric.owner_kind || metric.workload_type || '');
       const normalized = rawKind.toLowerCase().replace(/s$/, '');
+      if (workloadKind && normalized !== workloadKind) return [];
       const kinds: Record<string, string> = {
         deployment: 'Deployment',
         statefulset: 'StatefulSet',
@@ -52,6 +58,6 @@ export function getScopedWorkloadRank(
       };
       return [{ name, kind: kinds[normalized] || rawKind, value }];
     })
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 5);
+    .sort((a, b) => (order === 'asc' ? a.value - b.value : b.value - a.value))
+    .slice(0, limit);
 }
