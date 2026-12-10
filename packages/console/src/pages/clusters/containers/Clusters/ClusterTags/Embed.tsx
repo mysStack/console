@@ -4,9 +4,9 @@
  */
 
 import React from 'react';
-import ConsoleV3AliveEmbed from '../../../../../components/ConsoleV3AliveEmbed';
+import ExtensionPageEmbed from '../../../../../components/ExtensionPageEmbed';
 
 export default function Embed() {
   const url = `//${window.location.host}/consolev3/clusters/tags`;
-  return <ConsoleV3AliveEmbed url={url} />;
+  return <ExtensionPageEmbed url={url} />;
 }

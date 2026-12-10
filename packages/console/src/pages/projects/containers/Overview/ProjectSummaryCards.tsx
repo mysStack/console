@@ -25,6 +25,9 @@ import { OverviewSurface } from './nativeOverviewStyles';
 
 const Card = styled(OverviewSurface)`
   padding: 12px;
+  strong {
+    font-weight: 600;
+  }
   h4 {
     margin: 0 0 8px;
     font-size: 14px;
@@ -89,6 +92,10 @@ const Name = styled.div`
   padding: 12px;
   border-radius: 4px;
   margin-bottom: 12px;
+  strong {
+    font-size: 18px;
+  }
+  min-height: 72px;
   strong,
   small {
     display: block;
@@ -151,12 +158,26 @@ const MetricBox = styled.div`
   progress {
     width: 100%;
     height: 4px;
+    border: 0;
+    border-radius: 4px;
+    overflow: hidden;
+    appearance: none;
+    &::-webkit-progress-bar {
+      background: #eff4f9;
+      border-radius: 4px;
+    }
+    &::-webkit-progress-value {
+      background: #55bc8a;
+    }
     accent-color: #55bc8a;
   }
   select {
     position: absolute;
     right: 8px;
     top: 8px;
+    border: 1px solid #abb4be;
+    border-radius: 4px;
+    color: #36435c;
     max-width: 42%;
     font-size: 12px;
   }
@@ -210,6 +231,15 @@ export function ProjectUsage({ scope }: { scope: ProjectScope }) {
     return raw != null && Number.isFinite(Number(raw)) ? Number(raw) : undefined;
   }
   const metric = items[selected];
+  const history = series(metric.name);
+  // The shared CPU formatter rounds fractions of a millicore down to zero.
+  const chartSeries =
+    selected === 0
+      ? history.map(row => ({
+          ...row,
+          values: row.values?.map(([time, v]) => [time, String(Number(v) * 1000)]),
+        }))
+      : history;
   return (
     <Card data-test="project-usage">
       <h4>{t('RESOURCE_USAGE')}</h4>
@@ -224,7 +254,11 @@ export function ProjectUsage({ scope }: { scope: ProjectScope }) {
             last(series(m.total)[0]) ??
             (i < 2 ? last(clusterMetric?.data?.result?.[0]) : undefined);
           const display = (v: number | undefined) =>
-            v === undefined ? '–' : getSuitableValue(v, m.type);
+            v === undefined
+              ? '–'
+              : i === 0 && v > 0 && v < 0.001
+                ? '<1 m'
+                : getSuitableValue(v, m.type);
           return (
             <article key={m.label}>
               <button type="button" aria-pressed={i === selected} onClick={() => setSelected(i)}>
@@ -255,9 +289,9 @@ export function ProjectUsage({ scope }: { scope: ProjectScope }) {
         })}
       </MetricBox>
       <Trend
-        title={t(metric.label)}
-        type={metric.type}
-        metrics={series(metric.name)}
+        title={selected === 0 ? t('CPU') + ' (m)' : t(metric.label)}
+        type={selected === 0 ? '' : metric.type}
+        metrics={chartSeries}
         isLoading={query.isLoading}
       />
     </Card>
@@ -352,7 +386,24 @@ export function ProjectMembers({ scope }: { scope: ProjectScope }) {
     rolesEnabled = permitted('roles');
   const members = useQuery(
     ['project-overview-members', scope],
-    () => userStore.fetchList({ ...scope, limit: 5, sortBy: 'lastLoginTime', ascending: 'false' }),
+    async () => {
+      const { items = [], totalItems } = await request.get<
+        never,
+        {
+          items?: { metadata: { name: string }; status?: { lastLoginTime?: string } }[];
+          totalItems?: number;
+        }
+      >(userStore.getListUrl(scope), {
+        params: { limit: 5, sortBy: 'lastLoginTime', ascending: false },
+      });
+      return {
+        total: totalItems ?? items.length,
+        data: items.map(item => ({
+          name: item.metadata.name,
+          lastLoginTime: item.status?.lastLoginTime,
+        })),
+      };
+    },
     { enabled: membersEnabled, retry: false },
   );
   const roleList = useQuery(

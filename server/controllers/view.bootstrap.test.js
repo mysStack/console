@@ -358,6 +358,8 @@ test('content-only pages select their matching runtime without changing workload
     ['/consolev3/clusters/host/overview', true],
     ['/consolev3/clusters/member-a/overview/', true],
     ['/consolev3/dashboard', false],
+    ['/consolev3/clusters', true],
+    ['/consolev3/clusters/tags', true],
     ['/consolev3/workspaces/dev/gateways/workspace', true],
     ['/consolev3/team/clusters/host/projects/test/custom-monitoring', true],
     ['/consolev3/clusters/host/gateways/cluster', true],

@@ -10,10 +10,10 @@ const surface = '#fff';
 const mutedSurface = '#f6f8fa';
 
 export const OverviewTitle = styled.h3`
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   color: ${title};
-  font-size: 24px;
-  line-height: 32px;
+  font-size: 20px;
+  line-height: 29px;
   font-weight: 600;
 `;
 

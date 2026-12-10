@@ -131,6 +131,7 @@ const renderV3Index = async (ctx, params, themePromise = getTheme(ctx)) => {
   const useDefaultTheme = !startsWith(logo, '/theme');
 
   const useBundledPage =
+    /^\/consolev3\/clusters(?:\/tags)?\/?$/.test(ctx.path) ||
     /^\/consolev3\/clusters\/[^/]+\/overview\/?$/.test(ctx.path) ||
     /^\/consolev3\/(?:workspaces\/[^/]+\/gateways|(?:(?:[^/]+\/)?clusters\/[^/]+\/(?:projects\/[^/]+\/)?)(?:gateways|custom-monitoring))(?:\/|$)/.test(
       ctx.path,
