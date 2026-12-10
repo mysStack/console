@@ -350,10 +350,8 @@ export const LogList = styled.div`
 
 export const LogLine = styled.div`
   display: flex;
-  min-width: max-content;
   min-height: 24px;
   color: #b7c4d1;
-  white-space: pre;
 
   &:hover,
   &.is-current {
@@ -375,12 +373,14 @@ export const LogNumber = styled.span`
 export const LogContent = styled.span`
   box-sizing: border-box;
   display: block;
-  min-width: calc(100% - 56px);
+  flex: 1;
+  min-width: 0;
   padding: 0 12px;
   color: #b7c4d1;
   font-weight: 700;
   line-height: 24px;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 
   .log-search-match {
     border-radius: 2px;
