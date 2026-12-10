@@ -110,6 +110,14 @@ const Trend = styled(PhysicalResourceItem)`
     color: #36435c;
   }
 `;
+const EmptyTrend = styled.div`
+  min-height: 200px;
+  margin-top: 8px;
+  background: #f9fbfd;
+  display: grid;
+  place-items: center;
+  color: #79879c;
+`;
 const metrics = [
   { label: 'CPU', type: 'cpu', name: 'namespace_cpu_usage', total: 'namespace_cpu_requests_hard' },
   {
@@ -288,12 +296,16 @@ export function ProjectUsage({ scope }: { scope: ProjectScope }) {
           );
         })}
       </MetricBox>
-      <Trend
-        title={selected === 0 ? t('CPU') + ' (m)' : t(metric.label)}
-        type={selected === 0 ? '' : metric.type}
-        metrics={chartSeries}
-        isLoading={query.isLoading}
-      />
+      {chartSeries.some(row => row.values?.length) ? (
+        <Trend
+          key={metric.name}
+          title={selected === 0 ? t('CPU') + ' (m)' : t(metric.label)}
+          type={selected === 0 ? '' : metric.type}
+          metrics={chartSeries}
+        />
+      ) : (
+        <EmptyTrend role="status">{t(query.isLoading ? 'LOADING' : 'NO_DATA')}</EmptyTrend>
+      )}
     </Card>
   );
 }
