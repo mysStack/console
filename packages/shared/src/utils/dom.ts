@@ -27,17 +27,24 @@ export const copyToClipboard = (str: string) => {
 };
 
 export function createCenterWindowOpt({ width = 800, height = 500, ...rest }) {
-  const { width: screenWidth, height: screenHeight, availWidth, availHeight } = window.screen;
+  const {
+    width: screenWidth,
+    height: screenHeight,
+    availWidth,
+    availHeight,
+    availLeft = 0,
+    availTop = 0,
+  } = window.screen as Screen & { availLeft?: number; availTop?: number };
 
   const viewportWidth = availWidth || screenWidth;
   const viewportHeight = availHeight || screenHeight;
 
-  const left = (viewportWidth - width) / 2;
-  const top = (viewportHeight - height) / 2;
+  const left = availLeft + Math.max(0, (viewportWidth - width) / 2);
+  const top = availTop + Math.max(0, (viewportHeight - height) / 2);
 
   const options = {
-    left: left > 0 ? left : 0,
-    top: top > 0 ? top : 0,
+    left,
+    top,
     width,
     height,
     ...rest,
