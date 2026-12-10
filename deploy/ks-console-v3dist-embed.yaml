@@ -25,16 +25,16 @@ spec:
         purpose: v3dist-embed
         tier: frontend
       annotations:
-        mysstack.io/host-image: docker.io/mingys/ks-console@sha256:8860525286cb7f9970fa0b4ea13ed48c1cb461b1ebaad38a8602780b43a6a30b
+        mysstack.io/host-image: docker.io/mingys/ks-console@sha256:0d195b89d76564e556537aabeed91c19ef593580c5d53be3234b29927e1cdb20
         # V3 integration baseline; independent layout/resource upgrades are pinned in the Embed deployment.
         mysstack.io/v3dist-ref: 76f66baa3868f2fa9cc0effb51e972ac118a5f47
-        # Running image built from perf/4.1.5-v4-native-hotpath at b2ab6e170442.
+        # Running image built from perf/4.1.5-v4-native-hotpath at 323a8cfddb61.
         # Preserve original rollout annotation to avoid metadata-only restart.
         mysstack.io/console-branch: fix/4.1.5-native-env-reference
     spec:
       containers:
         - name: ks-console
-          image: docker.io/mingys/ks-console@sha256:8860525286cb7f9970fa0b4ea13ed48c1cb461b1ebaad38a8602780b43a6a30b
+          image: docker.io/mingys/ks-console@sha256:0d195b89d76564e556537aabeed91c19ef593580c5d53be3234b29927e1cdb20
           imagePullPolicy: IfNotPresent
           env:
             - name: NATIVE_PROJECT_POD_PAGES
