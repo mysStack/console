@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { LogMatch, groupMatchesByLine } from './match';
 import { LogContent, LogLine, LogList, LogNumber } from './styles';
 
 interface Props {
+  followTail: boolean;
   lines: string[];
   lineNumbers: number[];
   matches: LogMatch[];
@@ -61,11 +62,24 @@ const LogLineRow = React.memo(function LogLineRow({
   );
 });
 
-export function LogLines({ lines, lineNumbers, matches, currentIndex }: Props) {
+export function LogLines({ followTail, lines, lineNumbers, matches, currentIndex }: Props) {
   const listRef = useRef<HTMLDivElement>(null);
   const currentLine = matches[currentIndex]?.lineNumber;
   const matchesByLine = useMemo(() => groupMatchesByLine(matches), [matches]);
   const emptyMatches = useMemo(() => [] as Array<LogMatch & { index: number }>, []);
+
+  const atTail = useRef(true);
+
+  useLayoutEffect(() => {
+    if (!followTail) {
+      atTail.current = true;
+      return;
+    }
+    const list = listRef.current;
+    if (list && atTail.current) {
+      list.scrollTop = list.scrollHeight;
+    }
+  }, [followTail, lines]);
 
   useEffect(() => {
     if (!currentLine || !listRef.current) {
@@ -76,7 +90,16 @@ export function LogLines({ lines, lineNumbers, matches, currentIndex }: Props) {
   }, [currentLine, currentIndex]);
 
   return (
-    <LogList ref={listRef} className="container-log-lazy-log" data-test="container-log-lines">
+    <LogList
+      ref={listRef}
+      className="container-log-lazy-log"
+      data-test="container-log-lines"
+      onScroll={({ currentTarget: list }) => {
+        if (followTail) {
+          atTail.current = list.scrollHeight - list.clientHeight - list.scrollTop <= 2;
+        }
+      }}
+    >
       {lineNumbers.map(lineNumber => (
         <LogLineRow
           key={lineNumber}

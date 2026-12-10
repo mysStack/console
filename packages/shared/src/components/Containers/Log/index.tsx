@@ -185,6 +185,7 @@ function ContainerLog({
               onNext={() => setCurrentIndex(index => wrapMatchIndex(index, matches.length, 1))}
             />
             <LogLines
+              followTail={selfRealtime && !keyword.trim()}
               lines={lines}
               lineNumbers={lineNumbers}
               matches={matches}
