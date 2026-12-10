@@ -4,7 +4,7 @@
  */
 
 import { Constants, PathParams } from '@ks-console/shared';
-import { Button, Card, LoadingOverlay } from '@kubed/components';
+import { Card, LoadingOverlay } from '@kubed/components';
 import { get, isEmpty } from 'lodash';
 import * as React from 'react';
 import { useQueryProjectQuota } from '../../../../stores/project';
@@ -14,9 +14,8 @@ import { Title } from './styles';
 const STORAGE_CLASS_KEYS = ['requests.storage', 'persistentvolumeclaims'];
 const RESERVED_KEYS = ['limits.cpu', 'limits.memory', 'pods'];
 
-const ProjectItemQuota = (props: { params: PathParams; summary?: boolean }) => {
+const ProjectItemQuota = (props: { params: PathParams }) => {
   const { params } = props;
-  const [expanded, setExpanded] = React.useState(false);
   const { data: detail, isFetching } = useQueryProjectQuota(params);
 
   const quotaListKeys = React.useMemo(() => {
@@ -73,23 +72,9 @@ const ProjectItemQuota = (props: { params: PathParams; summary?: boolean }) => {
       <Card padding={'12px 0' as any}>
         <LoadingOverlay visible={isFetching} />
 
-        {quotaListKeys
-          .filter(
-            item =>
-              !props.summary || expanded || ['limits.cpu', 'limits.memory'].includes(item.name),
-          )
-          .map(item => (
-            <QuotaItem {...item} key={item.key} />
-          ))}
-        {props.summary && quotaListKeys.length > 2 && (
-          <Button
-            style={{ width: '100%' }}
-            aria-expanded={expanded}
-            onClick={() => setExpanded(!expanded)}
-          >
-            {t(expanded ? 'COLLAPSE' : 'VIEW_MORE')}
-          </Button>
-        )}
+        {quotaListKeys.map(item => (
+          <QuotaItem {...item} key={item.key} />
+        ))}
       </Card>
     </>
   );

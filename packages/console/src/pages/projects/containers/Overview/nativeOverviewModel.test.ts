@@ -126,16 +126,14 @@ test('actual monitoring response workload_type label preserves the resource kind
   );
 });
 
-test('native overview exposes the sample layout and keeps project actions and ranking', () => {
+test('native overview retains the original illustrated compact project and help surfaces', () => {
   const source = readFileSync(join(__dirname, 'NativeProjectOverview.tsx'), 'utf8');
-  assert.match(source, /<ProjectInfo/);
+  assert.match(source, /src="\/assets\/project-overview\.svg"/);
   assert.match(source, /<QuotaNotice data-test="native-overview-quota">/);
   assert.match(source, /<QuotaNotice data-test="native-overview-limits">/);
   assert.match(source, /<HelpCard data-test="native-overview-help">/);
   assert.match(source, /<ProjectRank/);
-  assert.match(source, /<ProjectCounts/);
-  assert.match(source, /<ProjectMembers/);
-  assert.match(source, /<ProjectUsage/);
+  assert.match(source, /<ResourceStatus/);
 });
 
 test('ascending rank keeps the smallest scoped values and rejects missing samples', () => {

@@ -41,7 +41,7 @@ const APP_RESOURCE_METRIC_TYPES = [
 
 const { ICON_TYPES } = Constants;
 
-export const getProjectResourceCounts = (
+const getProjectResourceCounts = (
   quota: Record<string, any>,
   { data: status = {} }: Record<string, any>,
 ) => {
