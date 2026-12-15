@@ -8,6 +8,8 @@ import { stringify } from 'qs';
 
 import type { WebSocketClientOptions } from '../../utils';
 import { WebSocketClient, urlHelper } from '../../utils';
+import { connectRetainableWatch } from './retainableWatch';
+import type { WatchRetention } from './retainableWatch';
 
 const { getWebSocketProtocol, getClusterUrl } = urlHelper;
 
@@ -15,6 +17,7 @@ interface UseBaseWebSocketOptions<T> extends WebSocketClientOptions<T> {
   url: string;
   params?: any;
   enabled?: boolean;
+  retainConnection?: WatchRetention;
 }
 
 export type { UseBaseWebSocketOptions };
@@ -23,6 +26,7 @@ export function useBaseWebSocket<T>({
   url,
   params,
   enabled = true,
+  retainConnection,
   ...websocketClientOptions
 }: UseBaseWebSocketOptions<T>) {
   const protocol = getWebSocketProtocol(window.location.protocol);
@@ -41,20 +45,23 @@ export function useBaseWebSocket<T>({
   const websocketRef = useRef<WebSocketClient<T>>();
 
   useEffect(() => {
-    if (enabled) {
-      websocketRef.current = new WebSocketClient<T>(finalUrl, {
-        ...rest,
-        onMessage: (data, ev) => {
-          setMessage(data);
-          if (typeof onMessage === 'function') {
-            onMessage(data, ev);
-          }
-        },
-      });
-
-      return () => websocketRef.current?.close(true);
+    if (!enabled) return;
+    const options: WebSocketClientOptions<T> = {
+      ...rest,
+      onMessage: (data, ev) => {
+        setMessage(data);
+        onMessage?.(data, ev);
+      },
+    };
+    if (retainConnection) {
+      const watch = connectRetainableWatch(finalUrl, options, retainConnection);
+      websocketRef.current = watch.socket;
+      return watch.release;
     }
-  }, [enabled, finalUrl]);
+    const socket = new WebSocketClient<T>(finalUrl, options);
+    websocketRef.current = socket;
+    return () => socket.close(true);
+  }, [enabled, finalUrl, retainConnection?.key]);
 
   return { websocketClient: websocketRef.current, message };
 }

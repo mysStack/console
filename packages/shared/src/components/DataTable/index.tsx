@@ -36,6 +36,7 @@ import { useLocalStorage, useDebouncedValue } from '@kubed/hooks';
 
 import { updateOriginalItem } from '../../utils/common';
 import { useWebSocket } from '../../hooks';
+import type { UseWebSocketOptions } from '../../hooks/useWebSocket';
 import { TableSkeleton } from '../Skeletons';
 
 import type {
@@ -214,31 +215,39 @@ function DataTableComponent<
   const [enabledLoading, setEnabledLoading] = useState(true);
 
   const scheduleWatchRefresh = useRef<() => void>();
+  const resumeWatchRefresh = useRef<() => void>();
   useEffect(() => {
     let active = true;
     setEnabledLoading(true);
-    const refresh = debounce(async () => {
+    const refresh = async (resume = false) => {
       setEnabledLoading(false);
       try {
-        await refetch();
+        await refetch(resume ? { cancelRefetch: false } : undefined);
       } finally {
         if (active) setEnabledLoading(true);
       }
-    }, 1000);
-    scheduleWatchRefresh.current = refresh;
+    };
+    const debouncedRefresh = debounce(refresh, 1000);
+    scheduleWatchRefresh.current = debouncedRefresh;
+    resumeWatchRefresh.current = () => refresh(true);
 
     return () => {
       active = false;
-      refresh.cancel();
+      debouncedRefresh.cancel();
       scheduleWatchRefresh.current = undefined;
+      resumeWatchRefresh.current = undefined;
     };
   }, [refetch, url, watchOptions?.url, watchOptions?.enabled]);
 
-  const useWebSocketOptions: TableProps<T>['watchOptions'] = {
+  const useWebSocketOptions: UseWebSocketOptions<Record<string, any>, T> = {
     ...DEFAULT_WATCH_OPTIONS,
     ...watchOptions,
     format,
     onAddedOrDeleted: () => scheduleWatchRefresh.current?.(),
+    retainConnection: watchOptions?.retainConnection && {
+      ...watchOptions.retainConnection,
+      onResume: () => resumeWatchRefresh.current?.(),
+    },
   };
   const { message } = useWebSocket<Record<string, any>, T>(useWebSocketOptions);
   const websocketMessageType = message?.type;

@@ -482,6 +482,12 @@ const Deployment = () => {
           enabled: true,
           module,
           url: getWatchListUrl(params),
+          retainConnection: paths
+            ? {
+                key: paths.list,
+                canRetain: () => window.location.pathname.startsWith(paths.list + '/'),
+              }
+            : undefined,
         }}
         format={data => ({ ...mapper(data), cluster })}
         batchActions={renderBatchActions()}

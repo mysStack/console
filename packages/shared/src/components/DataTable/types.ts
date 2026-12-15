@@ -114,7 +114,12 @@ export interface TableProps<
   watchOptions?: Pick<
     UseWebSocketOptions<Record<string, any>, T>,
     'enabled' | 'url' | 'module' | 'isFederated' | 'format' | 'onAddedOrDeleted'
-  >;
+  > & {
+    retainConnection?: Pick<
+      NonNullable<UseWebSocketOptions<Record<string, any>, T>['retainConnection']>,
+      'key' | 'canRetain'
+    >;
+  };
   emptyOptions?: TableEmptyOptions;
   onChangeData?: (data: T[]) => void;
   refreshInterval?: number | false;
