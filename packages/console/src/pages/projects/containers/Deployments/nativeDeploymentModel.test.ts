@@ -6,6 +6,7 @@ import { getNativeDeploymentReturnPath } from './nativeDeploymentModel';
 import {
   getNativeDeploymentPaths,
   getDeploymentListRequestParams,
+  isSameDeploymentPage,
   matchesDeploymentScope,
   parseScopedDeploymentYaml,
 } from './nativeDeploymentModel';
@@ -106,4 +107,31 @@ test('deployment breadcrumb preserves same-project search and rejects foreign re
     path,
   );
   assert.equal(getNativeDeploymentReturnPath(path, 'https://example.com'), path);
+});
+
+test('preserves the order when the Deployment API reorders identical rows', () => {
+  const first = { metadata: { uid: 'a', resourceVersion: '1' }, status: { replicas: 1 } };
+  const second = { metadata: { uid: 'b', resourceVersion: '2' }, status: { replicas: 2 } };
+  const previous = { items: [first, second], totalItems: 2 };
+
+  assert.equal(isSameDeploymentPage(previous, { items: [second, first], totalItems: 2 }), true);
+  assert.equal(isSameDeploymentPage(previous, { items: [second, first], totalItems: 3 }), false);
+  assert.equal(isSameDeploymentPage(previous, { items: [second, second], totalItems: 2 }), false);
+  assert.equal(isSameDeploymentPage(previous, { items: [second], totalItems: 2 }), false);
+  assert.equal(isSameDeploymentPage(undefined, previous), false);
+  assert.equal(isSameDeploymentPage({ items: [{}] }, { items: [{}] }), false);
+  assert.equal(
+    isSameDeploymentPage(previous, {
+      ...previous,
+      items: [second, { ...first, status: { replicas: 0 } }],
+    }),
+    false,
+  );
+  assert.equal(
+    isSameDeploymentPage(previous, {
+      ...previous,
+      items: [second, { ...first, metadata: { uid: 'c' } }],
+    }),
+    false,
+  );
 });

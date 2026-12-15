@@ -1,4 +1,5 @@
 import jsYaml from 'js-yaml';
+import isEqual from 'lodash/isEqual';
 interface Scope {
   workspace?: string;
   cluster?: string;
@@ -60,4 +61,40 @@ export function getNativeDeploymentReturnPath(listPath: string, candidate: unkno
   if (typeof candidate !== 'string') return listPath;
   const [pathname] = candidate.split('?');
   return pathname === listPath && !candidate.includes('#') ? candidate : listPath;
+}
+
+interface DeploymentPage {
+  items: { metadata?: { uid?: string } }[];
+  [key: string]: unknown;
+}
+
+/** Keep the displayed order when the API returns the exact same page with tied rows reordered. */
+export function isSameDeploymentPage(previous: unknown, current: unknown): boolean {
+  if (!previous || !current || typeof previous !== 'object' || typeof current !== 'object') {
+    return false;
+  }
+
+  const { items: previousItems, ...previousMetadata } = previous as DeploymentPage;
+  const { items: currentItems, ...currentMetadata } = current as DeploymentPage;
+  if (
+    !Array.isArray(previousItems) ||
+    !Array.isArray(currentItems) ||
+    previousItems.length !== currentItems.length ||
+    !isEqual(previousMetadata, currentMetadata)
+  ) {
+    return false;
+  }
+
+  const previousByUid = new Map(previousItems.map(item => [item?.metadata?.uid, item]));
+  if (previousByUid.has(undefined) || previousByUid.size !== previousItems.length) {
+    return false;
+  }
+
+  return currentItems.every(item => {
+    const uid = item?.metadata?.uid;
+    if (!uid || !isEqual(previousByUid.get(uid), item)) {
+      return false;
+    }
+    return previousByUid.delete(uid);
+  });
 }

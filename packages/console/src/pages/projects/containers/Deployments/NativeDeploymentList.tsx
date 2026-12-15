@@ -40,6 +40,7 @@ import {
   getNativeDeploymentPaths,
   parseScopedDeploymentYaml,
   getDeploymentListRequestParams,
+  isSameDeploymentPage,
 } from './nativeDeploymentModel';
 
 // types
@@ -475,6 +476,7 @@ const Deployment = () => {
         transformRequestParams={params =>
           getDeploymentListRequestParams(transformRequestParams(params))
         }
+        isServerDataEqual={isSameDeploymentPage}
         columns={columns}
         parameters={{}}
         useStorageState={false}

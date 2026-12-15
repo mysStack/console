@@ -156,6 +156,7 @@ function DataTableComponent<
     transformRequestParams,
     format = data => data as T,
     serverDataFormat,
+    isServerDataEqual,
     disableRowSelect,
     watchOptions,
     emptyOptions,
@@ -197,6 +198,7 @@ function DataTableComponent<
     tableName,
     transformRequestParams,
     refreshInterval,
+    isServerDataEqual,
   );
 
   const handleRefresh = () => {
