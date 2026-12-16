@@ -4,6 +4,7 @@
  */
 
 import React from 'react';
+import AlertingRoute from '../../../../components/AlertingRoute';
 import type { RouteObject } from 'react-router-dom';
 import { Navigate } from 'react-router-dom';
 
@@ -25,17 +26,26 @@ const ALERT_BUILTIN_POLICY_DETAIL_CHILDREN: RouteObject[] = [
 export const alertingListRoutes: RouteObject[] = [
   {
     path: 'alerts',
-    element: <AlertMessages />,
+    element: (
+      <AlertingRoute resource="alerts">
+        <AlertMessages />
+      </AlertingRoute>
+    ),
   },
   {
     path: ALERT_POLICIES_PATH,
-    element: <AlertPolicies />,
+    element: (
+      <AlertingRoute resource="alert-rules">
+        <AlertPolicies />
+      </AlertingRoute>
+    ),
   },
 ];
 
 export const alertingDetailRoutes: RouteObject[] = [
   {
     path: ALERT_POLICIES_PATH,
+    element: <AlertingRoute resource="alert-rules" />,
     children: [
       {
         path: 'builtin/:name',

@@ -4,6 +4,7 @@
  */
 
 import React from 'react';
+import AlertingRoute from '../../../components/AlertingRoute';
 
 import JobDetail from '../containers/Jobs/Detail';
 import PodDetail from '../containers/Pods/Detail';
@@ -153,12 +154,20 @@ export default (PATH: string) => [
   },
   {
     path: `${PATH}/alert-rules/builtin/:name`,
-    element: <AlertPoliciesDetail />,
+    element: (
+      <AlertingRoute resource="alert-rules">
+        <AlertPoliciesDetail />
+      </AlertingRoute>
+    ),
     children: [...alertPoliciesDetailRoutes],
   },
   {
     path: `${PATH}/alert-rules/:name`,
-    element: <AlertPoliciesDetail />,
+    element: (
+      <AlertingRoute resource="alert-rules">
+        <AlertPoliciesDetail />
+      </AlertingRoute>
+    ),
     children: [...alertPoliciesDetailRoutes],
   },
   {

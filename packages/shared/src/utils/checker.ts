@@ -16,10 +16,10 @@ export const hasKSModule = (module: string) => {
 };
 
 export const hasClusterExtensionModule = (cluster: string, module: string) => {
-  // Enabled platform installations also provide basic telemetry on the host.
+  // Only monitoring provides host metrics without a scheduled agent.
   const basicTelemetry = ['whizard-monitoring', 'whizard-alerting'].includes(module);
-  const platformTelemetry =
-    basicTelemetry &&
+  const hostMonitoring =
+    module === 'whizard-monitoring' &&
     !!cluster &&
     cluster === get(globals, 'ksConfig.multicluster.hostClusterName');
   const available =
@@ -27,7 +27,7 @@ export const hasClusterExtensionModule = (cluster: string, module: string) => {
       globals,
       `ksConfig.enabledExtensionModulesStatus.${module}.clusterSchedulingStatuses.${cluster}`,
       false,
-    ) || platformTelemetry;
+    ) || hostMonitoring;
   return available && (!basicTelemetry || hasKSModule(module));
 };
 

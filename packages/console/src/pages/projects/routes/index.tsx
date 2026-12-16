@@ -4,6 +4,7 @@
  */
 
 import React from 'react';
+import AlertingRoute from '../../../components/AlertingRoute';
 import { Navigate } from 'react-router-dom';
 import { ProjectListLayout } from '@ks-console/shared';
 
@@ -178,11 +179,19 @@ export default [
           },
           {
             path: 'alert-rules',
-            element: <AlertingPolicies />,
+            element: (
+              <AlertingRoute resource="alert-rules">
+                <AlertingPolicies />
+              </AlertingRoute>
+            ),
           },
           {
             path: 'alerts',
-            element: <AlertingMessages />,
+            element: (
+              <AlertingRoute resource="alerts">
+                <AlertingMessages />
+              </AlertingRoute>
+            ),
           },
           {
             path: 'custom-monitoring',

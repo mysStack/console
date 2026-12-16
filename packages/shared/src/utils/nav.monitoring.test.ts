@@ -29,7 +29,7 @@ test('enabled basic host monitoring remains accessible despite stale agent statu
   const globals = fixture();
   assert.equal(hasClusterExtensionModule('host', 'whizard-monitoring'), true);
   assert.equal(hasClusterModule('host', 'whizard-monitoring'), true);
-  assert.equal(hasClusterModule('host', 'whizard-alerting'), true);
+  assert.equal(hasClusterModule('host', 'whizard-alerting'), false);
   assert.equal(
     globals.ksConfig.enabledExtensionModulesStatus['whizard-monitoring'].clusterSchedulingStatuses
       .host,
@@ -63,7 +63,7 @@ test('normal cluster navigation exposes built-in monitoring with its original pe
       .filter((item: any) => checkNavItem(item, ({ module }: any) => allowed.includes(module)))
       .map((item: any) => item.name);
   assert.deepEqual(visible(['monitoring']), ['monitor-cluster', 'monitor-resource']);
-  assert.deepEqual(visible(['alerts', 'rulegroups']), ['alerts', 'alert-rules']);
+  assert.deepEqual(visible(['alerts', 'rulegroups']), []);
   assert.deepEqual(visible([]), []);
 });
 
@@ -101,4 +101,48 @@ test('uninstalled telemetry is hidden in both the host and member clusters', () 
     assert.equal(hasClusterModule(cluster, 'whizard-monitoring'), false);
     assert.equal(hasClusterModule(cluster, 'whizard-alerting'), false);
   }
+});
+
+test('only the alerting extension registers project and cluster alert links', () => {
+  const config = yaml.load(
+    readFileSync(resolve(__dirname, '../../../../server/configs/config.yaml'), 'utf8'),
+  ) as any;
+  for (const [scope, parent] of [
+    ['projectNavs', 'monitoring'],
+    ['clusterNavs', 'monitoring-alerting'],
+  ]) {
+    const menu = config.client[scope].children.find((item: any) => item.name === parent);
+    assert.deepEqual(
+      menu.children.filter((item: any) => ['alerts', 'alert-rules'].includes(item.name)),
+      [],
+    );
+    assert.ok(menu.children.some((item: any) => item.name === 'custom-monitoring'));
+  }
+});
+
+test('registered alert links require installation in the selected cluster and separate view permissions', () => {
+  const { ksConfig } = fixture();
+  const status: Record<string, boolean> =
+    ksConfig['enabledExtensionModulesStatus']['whizard-alerting'].clusterSchedulingStatuses;
+  const visible = (cluster: string, allowed = ['alerts', 'rulegroups']) =>
+    [{ name: 'alerts' }, { name: 'alert-rules', authKey: 'rulegroups' }]
+      .filter(item =>
+        checkNavItem(
+          { ...item, cluster, clusterModule: 'whizard-alerting' },
+          ({ module, action }) => action === 'view' && allowed.includes(module),
+        ),
+      )
+      .map(item => item.name);
+  status.member = true;
+  assert.deepEqual(visible('host'), []);
+  assert.deepEqual(visible('member'), ['alerts', 'alert-rules']);
+  status.host = false;
+  assert.deepEqual(visible('host'), []);
+  status.host = true;
+  assert.deepEqual(visible('host', ['rulegroups']), ['alert-rules']);
+  assert.deepEqual(visible('host', ['alerts']), ['alerts']);
+  assert.deepEqual(visible('host', []), []);
+  ksConfig['whizard-alerting'] = false;
+  assert.deepEqual(visible('host'), []);
+  assert.deepEqual(visible('member'), []);
 });

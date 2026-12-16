@@ -215,15 +215,6 @@ client:
             icon: linechart
             authKey: monitoring
             clusterModule: whizard-monitoring
-          - name: alerts
-            title: ALERTING_MESSAGE_PL
-            icon: loudspeaker
-            clusterModule: whizard-alerting
-          - name: alert-rules
-            title: ALERTING_POLICY_PL
-            icon: hammer
-            authKey: rulegroups
-            clusterModule: whizard-alerting
           - name: custom-monitoring
             title: CUSTOM_MONITORING
             authKey: custom-monitoring
@@ -411,15 +402,6 @@ client:
         title: MONITORING_AND_ALERTING
         icon: monitor
         children:
-          - name: alerts
-            title: ALERTING_MESSAGE_PL
-            icon: loudspeaker
-            clusterModule: whizard-alerting
-          - name: alert-rules
-            title: ALERTING_POLICY_PL
-            icon: hammer
-            authKey: rulegroups
-            clusterModule: whizard-alerting
           - name: custom-monitoring
             title: CUSTOM_MONITORING
             authKey: custom-monitoring
